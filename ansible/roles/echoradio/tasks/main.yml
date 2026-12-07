@@ -1,0 +1,4 @@
+---
+- name: Install Podman and the rootless prerequisites
+  ansible.builtin.import_tasks: packages.yml
+...
