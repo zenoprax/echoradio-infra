@@ -1,0 +1,49 @@
+---
+# Defaults for the echoradio role.
+# Variables use the `er_` prefix, short for EchoRadio.
+
+# Base name for units, paths, the image tag, and the volume.
+er_name: echoradio
+
+# Dedicated system account that runs the rootless Podman units.
+# no login shell and no /home directory; uses `/var/lib/echoradio` by default
+er_user: svc-{{ er_name }}
+er_group: svc-{{ er_name }}
+
+# Service state
+er_state_dir: "/var/lib/{{ er_name }}"
+er_source_dir: "{{ er_state_dir }}/src/{{ er_name }}"
+er_graphroot: "{{ er_state_dir }}/storage"
+er_config_dir: "/etc/{{ er_name }}"
+
+# Deployment values supplied by inventory group_vars or host_vars:
+#   er_source_repo      Git URL to build from
+#   er_source_ref       Tag or commit to check out
+
+# Image tag follows the pinned source ref.
+er_image: "localhost/{{ er_name }}:{{ er_source_ref }}"
+
+# subuid/subgid range used only when the account has no allocation yet.
+# Do not share a range with another account that owns a container store.
+er_subid_start: 200000
+er_subid_count: 65536
+
+# Named Podman volume that holds settings, streams, and recordings.
+er_volume_name: "{{ er_name }}-data"
+
+# 8080: Web UI, player, HLS, and /listen/<stream> URLs
+# 8000: Icecast's own port (optional)
+er_web_port: 8080
+er_icecast_port: 8000
+er_publish_icecast: false
+
+# Flask session key. Leave empty unless configuring replicas or other complex configurations.
+er_secret_key: ""
+
+# Optional public base URL for copyable stream links.
+# Empty means the app builds links from the incoming request.
+er_public_base_url: ""
+
+# Start configured streams at boot. Set false to require a manual start.
+er_autostart: true
+...
