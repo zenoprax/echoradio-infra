@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Check the commit message against .gitlint.
+# Enable once per clone: git config core.hooksPath .githooks
+set -eu
+
+PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v mise >/dev/null 2>&1; then
+    echo "commit-msg: mise is not installed; cannot run gitlint." >&2
+    exit 1
+fi
+
+exec mise exec -- gitlint --msg-filename "$1"

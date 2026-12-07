@@ -1,0 +1,14 @@
+# Bootstrapping
+# mise trust && mise install && git config core.hooksPath .githooks
+
+[tools]
+# Installer backend for the pypi tools below.
+uv = "0"
+
+# Linting: YAML files and commit messages.
+"pypi:yamllint" = "1"
+"pypi:gitlint-core" = "0.19"
+
+[tasks.lint]
+description = "Lint YAML files"
+run = "yamllint ."

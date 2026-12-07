@@ -1,0 +1,19 @@
+---
+# YAML lint configuration.
+# Docs: https://yamllint.readthedocs.io/en/stable/configuration.html
+
+extends: default
+
+rules:
+  line-length:
+    max: 120
+    level: warning
+  comments:
+    min-spaces-from-content: 2
+  document-start:
+    level: warning
+    present: true
+  document-end:
+    level: warning
+    present: true
+...

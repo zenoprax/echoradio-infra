@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Lint YAML before each commit.
+# Enable once per clone: git config core.hooksPath .githooks
+set -eu
+
+PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v mise >/dev/null 2>&1; then
+    echo "pre-commit: mise is not installed; cannot run the linter." >&2
+    exit 1
+fi
+
+exec mise run lint
