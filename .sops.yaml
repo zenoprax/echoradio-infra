@@ -1,0 +1,8 @@
+---
+# SOPS configuration.
+# Docs: https://github.com/getsops/sops#encrypting-using-age
+
+creation_rules:
+  - path_regex: ^ansible/.*\.sops\.ya?ml$
+    age: age1kj9g0gr6tkc0kvxp7w6qq7xtfftgsduqrp7khg6vrjm9laktp40s9f7raa
+...

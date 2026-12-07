@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Lint YAML before each commit.
+# Run all checks before each commit.
 # Enable once per clone: git config core.hooksPath .githooks
 set -eu
 

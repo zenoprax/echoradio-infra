@@ -9,6 +9,21 @@ uv = "0"
 "pypi:yamllint" = "1"
 "pypi:gitlint-core" = "0.19"
 
+# Secrets: files are encrypted with age and edited through sops.
+sops = "3"
+age = "1"
+
+# Secret scanning for staged changes.
+gitleaks = "8"
+
 [tasks.lint]
 description = "Lint YAML files"
+depends = ["lint:yaml", "lint:secrets"]
+
+[tasks."lint:yaml"]
+description = "Lint YAML files"
 run = "yamllint ."
+
+[tasks."lint:secrets"]
+description = "Scan staged changes for secrets"
+run = "gitleaks git --staged --redact --no-banner"
