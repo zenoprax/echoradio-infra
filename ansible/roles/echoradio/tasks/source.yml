@@ -54,6 +54,7 @@
     umask: "0022"
   environment:
     GIT_TERMINAL_PROMPT: "0"
+  register: er_source_checkout
   become: true
 
 - name: Reset the source checkout to the pinned ref
@@ -65,5 +66,17 @@
       - "{{ er_source_ref }}"
     chdir: "{{ er_source_dir }}"
   changed_when: false
+  become: true
+
+# The build service runs as the unprivileged service account. Keep the
+# checkout root-owned but readable by everyone, so Podman can read the context.
+- name: Make the source checkout readable by the service account
+  ansible.builtin.file:
+    path: "{{ er_source_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "u=rwX,go=rX"
+    recurse: true
   become: true
 ...

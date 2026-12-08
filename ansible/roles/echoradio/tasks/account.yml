@@ -28,19 +28,7 @@
   ansible.builtin.set_fact:
     er_quadlet_dir: "/etc/containers/systemd/users/{{ ansible_facts.getent_passwd[er_user][1] }}"
 
-- name: Read the subuid allocation for the service account
-  ansible.builtin.command:
-    argv:
-      - getent
-      - subuid
-      - "{{ er_user }}"
-  register: er_subuid
-  changed_when: false
-  failed_when: false
-  check_mode: false
-  become: true
-
-- name: Allocate a subuid range for the service account
+- name: Allocate a subordinate UID range for the service account
   ansible.builtin.lineinfile:
     path: /etc/subuid
     line: "{{ er_user }}:{{ er_subid_start }}:{{ er_subid_count }}"
@@ -48,22 +36,9 @@
     owner: root
     group: root
     mode: "0644"
-  when: er_subuid.stdout | trim == ""
   become: true
 
-- name: Read the subgid allocation for the service account
-  ansible.builtin.command:
-    argv:
-      - getent
-      - subgid
-      - "{{ er_user }}"
-  register: er_subgid
-  changed_when: false
-  failed_when: false
-  check_mode: false
-  become: true
-
-- name: Allocate a subgid range for the service account
+- name: Allocate a subordinate GID range for the service account
   ansible.builtin.lineinfile:
     path: /etc/subgid
     line: "{{ er_user }}:{{ er_subid_start }}:{{ er_subid_count }}"
@@ -71,7 +46,6 @@
     owner: root
     group: root
     mode: "0644"
-  when: er_subgid.stdout | trim == ""
   become: true
 
 - name: Create the EchoRadio state directory

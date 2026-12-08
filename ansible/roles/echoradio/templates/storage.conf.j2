@@ -2,4 +2,5 @@
 # Rootless Podman storage lives outside the account's default XDG data path so
 # the container data is easy to find and back up.
 [storage]
+driver = "overlay"
 graphroot = "{{ er_graphroot }}"

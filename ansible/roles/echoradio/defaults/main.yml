@@ -20,6 +20,10 @@ er_source_dir: "{{ er_state_dir }}/src/{{ er_name }}"
 er_graphroot: "{{ er_state_dir }}/storage"
 er_config_dir: "/etc/{{ er_name }}"
 
+# Quadlet reads units from a per-UID directory. The account task replaces this
+# with the UID it actually finds.
+er_quadlet_dir: "/etc/containers/systemd/users/{{ er_uid }}"
+
 # Deployment values supplied by inventory group_vars or host_vars:
 #   er_source_repo      Git URL to build from
 #   er_source_ref       Tag or commit to check out
@@ -27,7 +31,13 @@ er_config_dir: "/etc/{{ er_name }}"
 # Image tag follows the pinned source ref.
 er_image: "localhost/{{ er_name }}:{{ er_source_ref }}"
 
-# subuid/subgid range used only when the account has no allocation yet.
+# Docker sets TARGETARCH automatically; Podman does not. The upstream
+# Dockerfile uses it to choose the Liquidsoap .deb.
+er_build_arch: >-
+  {{ 'arm64' if ansible_architecture | default('x86_64') in ['aarch64', 'arm64']
+     else 'amd64' }}
+
+# Subordinate UID/GID range allocated to the service account.
 # Do not share a range with another account that owns a container store.
 er_subid_start: 200000
 er_subid_count: 65536

@@ -1,3 +1,6 @@
 #!/usr/sbin/nft -f
 flush chain ip filter ECHORADIO
 add rule ip filter ECHORADIO tcp dport {{ er_web_port }} ct state new accept comment "echoradio"
+{% if er_publish_icecast | bool %}
+add rule ip filter ECHORADIO tcp dport {{ er_icecast_port }} ct state new accept comment "echoradio-icecast"
+{% endif %}

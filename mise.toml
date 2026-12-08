@@ -9,6 +9,13 @@ uv = "0"
 "pypi:yamllint" = "1"
 "pypi:gitlint-core" = "0.19"
 
+# Configuration management and role tests.
+ansible-core = "2.22"
+# Stay on 2.22 because of DSA cryptography and other deprecations not supported by upstream at the time of writing.
+
+"pypi:ansible-lint" = "26"
+"pypi:molecule" = "26"
+
 # Secrets: files are encrypted with age and edited through sops.
 sops = "3"
 age = "1"
@@ -16,9 +23,13 @@ age = "1"
 # Secret scanning for staged changes.
 gitleaks = "8"
 
+[env]
+# ansible-lint and molecule both need the monorepo layout, not the cwd.
+ANSIBLE_CONFIG = "{{ config_root }}/ansible/ansible.cfg"
+
 [tasks.lint]
-description = "Lint YAML files"
-depends = ["lint:yaml", "lint:secrets"]
+description = "Lint YAML files and Ansible content"
+depends = ["lint:yaml", "lint:secrets", "lint:ansible"]
 
 [tasks."lint:yaml"]
 description = "Lint YAML files"
@@ -27,3 +38,17 @@ run = "yamllint ."
 [tasks."lint:secrets"]
 description = "Scan staged changes for secrets"
 run = "gitleaks git --staged --redact --no-banner"
+
+[tasks."lint:ansible"]
+description = "Lint Ansible roles and playbooks"
+run = "ansible-lint --yamllint-file ansible/.yamllint ansible"
+
+[tasks."test:echoradio"]
+description = "Run the EchoRadio role in a QEMU VM through Molecule"
+dir = "ansible"
+run = '''
+MOLECULE_EPHEMERAL_DIRECTORY="${XDG_CACHE_HOME:-$HOME/.cache}/echoradio-molecule/run" \
+ANSIBLE_DEPRECATION_WARNINGS=False \
+MOLECULE_GLOB=molecule/echoradio/molecule.yml \
+molecule test -s echoradio
+'''

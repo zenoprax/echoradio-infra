@@ -17,6 +17,15 @@
     mode: "0700"
   become: true
 
+- name: Create the rootless Podman graphroot
+  ansible.builtin.file:
+    path: "{{ er_graphroot }}"
+    state: directory
+    owner: "{{ er_user }}"
+    group: "{{ er_group }}"
+    mode: "0700"
+  become: true
+
 - name: Point the service account storage at the state directory
   ansible.builtin.template:
     src: storage.conf.j2

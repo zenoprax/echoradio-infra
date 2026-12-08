@@ -1,0 +1,24 @@
+---
+# Ansible Lint configuration
+# `ansible/.yamllint` is applied in addition to top-level `.yamllint`.
+# Docs: https://ansible.readthedocs.io/projects/lint/configuring/
+
+# Profiles include `basic`, `moderate`, and `production`.
+profile: production
+
+# `mise` owns tool installation so disable ansible-lint's ability to install
+# requirements or refresh schemas.
+offline: true
+
+exclude_paths:
+  - ansible/collections/
+
+# Report warnings without failing the run; only errors fail.
+strict: false
+
+# I am deliberately using `er_` instead of `echoradio_`.
+# The short prefix keeps the interface readable. Keep the variable pattern
+# check, but do not require the full role name as a prefix.
+skip_list:
+  - var-naming[no-role-prefix]
+...

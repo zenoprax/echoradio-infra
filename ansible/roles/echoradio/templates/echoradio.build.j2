@@ -5,3 +5,6 @@ Description=Build the EchoRadio container image from source
 ImageTag={{ er_image }}
 File=Dockerfile
 SetWorkingDirectory={{ er_source_dir }}
+Arch={{ er_build_arch }}
+PodmanArgs=--build-arg TARGETARCH={{ er_build_arch }}
+Network=host

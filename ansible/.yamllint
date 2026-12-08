@@ -1,0 +1,27 @@
+---
+# yamllint configuration for ansible-lint's embedded YAML rule.
+#
+# ansible-lint warns about ../.yamllint and disables fix mode unless these
+# settings are compatible, so this file relaxes exactly those rules:
+#   comments.min-spaces-from-content: 1
+#   comments-indentation: false
+#   braces.max-spaces-inside: 1
+#   octal-values.forbid-implicit-octal: true
+#   octal-values.forbid-explicit-octal: true
+
+extends: default
+
+rules:
+  braces:
+    min-spaces-inside: 0
+    max-spaces-inside: 1
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  document-start: disable
+  line-length:
+    max: 120
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+...

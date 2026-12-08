@@ -1,0 +1,16 @@
+---
+- name: Destroy the QEMU test VM
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Stop the QEMU VM
+      ansible.builtin.command:
+        argv:
+          - "{{ molecule_scenario_directory }}/files/qemu-vm.sh"
+          - destroy
+      environment:
+        VM_NAME: echoradio-test
+        VM_DIR: "{{ molecule_ephemeral_directory }}"
+      changed_when: true
+...

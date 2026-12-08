@@ -16,6 +16,7 @@
     group: root
     mode: "0644"
   become: true
+  register: er_volume_unit
 
 - name: Install the EchoRadio build unit
   ansible.builtin.template:
@@ -25,6 +26,7 @@
     group: root
     mode: "0644"
   become: true
+  register: er_build_unit
 
 - name: Install the EchoRadio container unit
   ansible.builtin.template:
@@ -34,7 +36,10 @@
     group: root
     mode: "0644"
   become: true
+  register: er_container_unit
 
+# Root drives the service user's manager over the system bus. This does not
+# need the user bus that an SSH session lacks.
 - name: Reload the user systemd manager so Quadlet generates the units
   ansible.builtin.command:
     argv:
@@ -42,6 +47,7 @@
       - --user
       - "--machine={{ er_user }}@"
       - daemon-reload
+  when: er_volume_unit.changed or er_build_unit.changed or er_container_unit.changed
   changed_when: true
   become: true
 
@@ -53,10 +59,13 @@
       - "--machine={{ er_user }}@"
       - restart
       - "{{ er_name }}-build.service"
+  when: >-
+    er_build_unit.changed or
+    (er_source_checkout is defined and er_source_checkout.changed)
   changed_when: true
   become: true
 
-- name: Start EchoRadio
+- name: Start or restart EchoRadio
   ansible.builtin.command:
     argv:
       - systemctl
@@ -64,12 +73,40 @@
       - "--machine={{ er_user }}@"
       - restart
       - "{{ er_name }}.service"
+  when: >-
+    er_volume_unit.changed or er_build_unit.changed or er_container_unit.changed or
+    (er_source_checkout is defined and er_source_checkout.changed)
+  changed_when: true
+  become: true
+
+- name: Check whether EchoRadio is active
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - is-active
+      - "{{ er_name }}.service"
+  register: er_active
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Start EchoRadio if it is not running
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - start
+      - "{{ er_name }}.service"
+  when: er_active.rc != 0
   changed_when: true
   become: true
 
 # The container's first start fixes ownership of the data volume, so allow a
 # few minutes before treating a non-active state as a failure.
-- name: Verify EchoRadio is running
+- name: Wait for EchoRadio to become active
   ansible.builtin.command:
     argv:
       - systemctl

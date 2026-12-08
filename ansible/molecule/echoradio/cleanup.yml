@@ -1,0 +1,13 @@
+---
+# The QEMU harness has nothing to clean up before destroy: destroy.yml stops
+# the process and removes the overlay, seed, key, and log. This playbook
+# exists so Molecule's failure cleanup step does not report a missing file.
+- name: Clean up
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Confirm cleanup is delegated to the destroy playbook
+      ansible.builtin.debug:
+        msg: "QEMU cleanup is handled by destroy.yml."
+...

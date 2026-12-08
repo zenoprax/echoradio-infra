@@ -1,0 +1,23 @@
+---
+- name: Prepare the QEMU test VM
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH to answer
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 600
+        connect_timeout: 10
+
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command:
+        argv:
+          - cloud-init
+          - status
+          - --wait
+      changed_when: false
+      become: true
+
+    - name: Gather facts
+      ansible.builtin.setup:
+...
