@@ -7,4 +7,7 @@
 
 - name: Configure rootless storage and the environment
   ansible.builtin.import_tasks: config.yml
+
+- name: Check out the pinned source
+  ansible.builtin.import_tasks: source.yml
 ...
