@@ -4,4 +4,7 @@
 
 - name: Create the service account
   ansible.builtin.import_tasks: account.yml
+
+- name: Configure rootless storage and the environment
+  ansible.builtin.import_tasks: config.yml
 ...

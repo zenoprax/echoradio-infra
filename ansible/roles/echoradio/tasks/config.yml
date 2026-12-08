@@ -1,0 +1,46 @@
+---
+- name: Create the per-user configuration directory
+  ansible.builtin.file:
+    path: "{{ er_state_dir }}/.config"
+    state: directory
+    owner: "{{ er_user }}"
+    group: "{{ er_group }}"
+    mode: "0700"
+  become: true
+
+- name: Create the per-user containers storage configuration directory
+  ansible.builtin.file:
+    path: "{{ er_state_dir }}/.config/containers"
+    state: directory
+    owner: "{{ er_user }}"
+    group: "{{ er_group }}"
+    mode: "0700"
+  become: true
+
+- name: Point the service account storage at the state directory
+  ansible.builtin.template:
+    src: storage.conf.j2
+    dest: "{{ er_state_dir }}/.config/containers/storage.conf"
+    owner: "{{ er_user }}"
+    group: "{{ er_group }}"
+    mode: "0644"
+  become: true
+
+- name: Create the EchoRadio configuration directory
+  ansible.builtin.file:
+    path: "{{ er_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install the EchoRadio environment file
+  ansible.builtin.template:
+    src: echoradio.env.j2
+    dest: "{{ er_config_dir }}/echoradio.env"
+    owner: root
+    group: "{{ er_group }}"
+    mode: "0640"
+  become: true
+...
