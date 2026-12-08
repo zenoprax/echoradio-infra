@@ -1,4 +1,7 @@
 ---
 - name: Install Podman and the rootless prerequisites
   ansible.builtin.import_tasks: packages.yml
+
+- name: Create the service account
+  ansible.builtin.import_tasks: account.yml
 ...

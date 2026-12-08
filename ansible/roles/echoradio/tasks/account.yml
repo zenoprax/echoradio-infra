@@ -1,0 +1,127 @@
+---
+- name: Create the EchoRadio service group
+  ansible.builtin.group:
+    name: "{{ er_group }}"
+    gid: "{{ er_gid }}"
+    system: true
+  become: true
+
+- name: Create the EchoRadio service account
+  ansible.builtin.user:
+    name: "{{ er_user }}"
+    uid: "{{ er_uid }}"
+    group: "{{ er_group }}"
+    system: true
+    create_home: false
+    home: "{{ er_state_dir }}"
+    shell: /usr/sbin/nologin
+    comment: EchoRadio service account
+  become: true
+
+- name: Look up the EchoRadio service account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ er_user }}"
+  become: true
+
+- name: Record the Quadlet directory for the service account
+  ansible.builtin.set_fact:
+    er_quadlet_dir: "/etc/containers/systemd/users/{{ ansible_facts.getent_passwd[er_user][1] }}"
+
+- name: Read the subuid allocation for the service account
+  ansible.builtin.command:
+    argv:
+      - getent
+      - subuid
+      - "{{ er_user }}"
+  register: er_subuid
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+
+- name: Allocate a subuid range for the service account
+  ansible.builtin.lineinfile:
+    path: /etc/subuid
+    line: "{{ er_user }}:{{ er_subid_start }}:{{ er_subid_count }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: er_subuid.stdout | trim == ""
+  become: true
+
+- name: Read the subgid allocation for the service account
+  ansible.builtin.command:
+    argv:
+      - getent
+      - subgid
+      - "{{ er_user }}"
+  register: er_subgid
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+
+- name: Allocate a subgid range for the service account
+  ansible.builtin.lineinfile:
+    path: /etc/subgid
+    line: "{{ er_user }}:{{ er_subid_start }}:{{ er_subid_count }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: er_subgid.stdout | trim == ""
+  become: true
+
+- name: Create the EchoRadio state directory
+  ansible.builtin.file:
+    path: "{{ er_state_dir }}"
+    state: directory
+    owner: "{{ er_user }}"
+    group: "{{ er_group }}"
+    mode: "0750"
+  become: true
+
+- name: Check whether lingering is already enabled
+  ansible.builtin.stat:
+    path: "/var/lib/systemd/linger/{{ er_user }}"
+  register: er_linger
+  become: true
+
+- name: Enable lingering to allow for rootless services on boot
+  ansible.builtin.command:
+    argv:
+      - loginctl
+      - enable-linger
+      - "{{ er_user }}"
+  changed_when: not er_linger.stat.exists
+  become: true
+
+# The "retry" covers the short window before loginctl takes over.
+- name: Wait for the EchoRadio user systemd manager
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - show
+      - --property=Version
+  register: er_user_manager
+  until: er_user_manager.rc == 0
+  retries: 30
+  delay: 1
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Require the EchoRadio user systemd manager
+  ansible.builtin.assert:
+    that:
+      - er_user_manager.rc == 0
+    fail_msg: >-
+      The user manager for {{ er_user }} did not start. Check
+      `loginctl enable-linger {{ er_user }}` and
+      `systemctl status user@{{ er_uid }}.service`.
+    quiet: true
+...

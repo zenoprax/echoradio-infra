@@ -10,6 +10,10 @@ er_name: echoradio
 er_user: svc-{{ er_name }}
 er_group: svc-{{ er_name }}
 
+# Fixed IDs keep ownership stable across rebuilds
+er_uid: 2001
+er_gid: 2001
+
 # Service state
 er_state_dir: "/var/lib/{{ er_name }}"
 er_source_dir: "{{ er_state_dir }}/src/{{ er_name }}"
