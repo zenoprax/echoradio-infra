@@ -1,0 +1,14 @@
+[Unit]
+Description=Open the EchoRadio web port in nftables
+Documentation=https://github.com/securitypedant/echoradio
+After=network-pre.target ufw.service firewalld.service
+Before=network.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/echoradio-nft-load
+
+[Install]
+WantedBy=multi-user.target

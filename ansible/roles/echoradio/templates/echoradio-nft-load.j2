@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# nft files have no conditionals, so this loader creates the table and chains
+# when they are missing and keeps a single jump at the top of INPUT. The rules
+# themselves live in /etc/nftables.d/echoradio.nft.
+
+set -euo pipefail
+
+chain="ECHORADIO"
+
+# An inactive ufw or a fresh host may not have the ip filter table yet.
+if ! nft list table ip filter >/dev/null 2>&1; then
+    nft add table ip filter
+fi
+if ! nft list chain ip filter INPUT >/dev/null 2>&1; then
+    nft add chain ip filter INPUT '{ type filter hook input priority filter; policy accept; }'
+fi
+if ! nft list chain ip filter "$chain" >/dev/null 2>&1; then
+    nft add chain ip filter "$chain"
+fi
+
+# Jump from the top of INPUT so an existing default-deny policy cannot shadow it.
+if ! nft list chain ip filter INPUT | grep -q "jump $chain"; then
+    nft insert rule ip filter INPUT jump "$chain" comment "echoradio"
+fi
+
+exec nft -f /etc/nftables.d/echoradio.nft

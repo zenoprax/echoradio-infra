@@ -1,0 +1,53 @@
+---
+- name: Create the nftables drop-in directory
+  ansible.builtin.file:
+    path: /etc/nftables.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install the EchoRadio nftables rules
+  ansible.builtin.template:
+    src: echoradio.nft.j2
+    dest: /etc/nftables.d/echoradio.nft
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart the EchoRadio firewall
+
+- name: Install the nftables loader
+  ansible.builtin.template:
+    src: echoradio-nft-load.j2
+    dest: /usr/local/sbin/echoradio-nft-load
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  notify: Restart the EchoRadio firewall
+
+- name: Install the EchoRadio firewall unit
+  ansible.builtin.template:
+    src: echoradio-firewall.service.j2
+    dest: /etc/systemd/system/echoradio-firewall.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart the EchoRadio firewall
+
+- name: Enable and start the EchoRadio firewall unit
+  ansible.builtin.systemd_service:
+    name: echoradio-firewall.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true
+
+# Apply a changed port or unit before the container starts, not at the end of
+# the play.
+- name: Apply pending firewall changes
+  ansible.builtin.meta: flush_handlers
+...

@@ -10,4 +10,7 @@
 
 - name: Check out the pinned source
   ansible.builtin.import_tasks: source.yml
+
+- name: Configure the host firewall
+  ansible.builtin.import_tasks: firewall.yml
 ...
