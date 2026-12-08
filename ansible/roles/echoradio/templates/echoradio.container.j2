@@ -1,0 +1,25 @@
+[Unit]
+Description=EchoRadio time-shifted internet radio
+Documentation=https://github.com/securitypedant/echoradio
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image={{ er_name }}.build
+ContainerName={{ er_name }}
+Pull=never
+PublishPort={{ er_web_port }}:8080
+{% if er_publish_icecast | bool %}
+PublishPort={{ er_icecast_port }}:8000
+{% endif %}
+Volume={{ er_volume_name }}.volume:/app/data
+EnvironmentFile={{ er_config_dir }}/echoradio.env
+Timezone=UTC
+LogDriver=journald
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

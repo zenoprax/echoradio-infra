@@ -1,0 +1,7 @@
+[Unit]
+Description=Build the EchoRadio container image from source
+
+[Build]
+ImageTag={{ er_image }}
+File=Dockerfile
+SetWorkingDirectory={{ er_source_dir }}

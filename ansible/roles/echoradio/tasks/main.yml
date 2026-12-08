@@ -13,4 +13,7 @@
 
 - name: Configure the host firewall
   ansible.builtin.import_tasks: firewall.yml
+
+- name: Run EchoRadio with Quadlet
+  ansible.builtin.import_tasks: quadlet.yml
 ...

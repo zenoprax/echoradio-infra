@@ -1,0 +1,86 @@
+---
+- name: Create the rootless Quadlet directory for the service account
+  ansible.builtin.file:
+    path: "{{ er_quadlet_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install the EchoRadio data volume unit
+  ansible.builtin.template:
+    src: echoradio-data.volume.j2
+    dest: "{{ er_quadlet_dir }}/{{ er_volume_name }}.volume"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Install the EchoRadio build unit
+  ansible.builtin.template:
+    src: echoradio.build.j2
+    dest: "{{ er_quadlet_dir }}/{{ er_name }}.build"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Install the EchoRadio container unit
+  ansible.builtin.template:
+    src: echoradio.container.j2
+    dest: "{{ er_quadlet_dir }}/{{ er_name }}.container"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Reload the user systemd manager so Quadlet generates the units
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - daemon-reload
+  changed_when: true
+  become: true
+
+- name: Build the EchoRadio image
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - restart
+      - "{{ er_name }}-build.service"
+  changed_when: true
+  become: true
+
+- name: Start EchoRadio
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - restart
+      - "{{ er_name }}.service"
+  changed_when: true
+  become: true
+
+# The container's first start fixes ownership of the data volume, so allow a
+# few minutes before treating a non-active state as a failure.
+- name: Verify EchoRadio is running
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - is-active
+      - "{{ er_name }}.service"
+  register: er_active
+  until: er_active.rc == 0
+  retries: 60
+  delay: 5
+  changed_when: false
+  become: true
+...
