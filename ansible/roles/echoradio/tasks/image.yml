@@ -1,0 +1,79 @@
+---
+- name: Require the EchoRadio image reference
+  ansible.builtin.assert:
+    that:
+      - er_image | default('') | length > 0
+    fail_msg: Set er_image in inventory group_vars or host_vars.
+    quiet: true
+
+- name: Pull the EchoRadio image for the host architecture
+  ansible.builtin.command:
+    argv:
+      - podman
+      - pull
+      - "--platform=linux/{{ er_arch }}"
+      - "{{ er_image }}"
+  become: true
+  become_user: "{{ er_user }}"
+  environment: "{{ er_podman_environment }}"
+  changed_when: false
+
+- name: Read the pulled image architecture
+  ansible.builtin.command:
+    argv:
+      - podman
+      - image
+      - inspect
+      - "--format={{ '{{.Architecture}}' }}"
+      - "{{ er_image }}"
+  become: true
+  become_user: "{{ er_user }}"
+  environment: "{{ er_podman_environment }}"
+  register: er_image_arch
+  changed_when: false
+
+- name: Require the image to match the host architecture
+  ansible.builtin.assert:
+    that:
+      - er_image_arch.stdout | trim == er_arch
+    fail_msg: >-
+      {{ er_image }} is {{ er_image_arch.stdout | trim }}, but this host is
+      {{ er_arch }}. The service was not touched.
+    success_msg: "{{ er_image }} runs on {{ er_arch }}."
+    quiet: true
+
+- name: Read the pulled image ID
+  ansible.builtin.command:
+    argv:
+      - podman
+      - image
+      - inspect
+      - "--format={{ '{{.Id}}' }}"
+      - "{{ er_image }}"
+  become: true
+  become_user: "{{ er_user }}"
+  environment: "{{ er_podman_environment }}"
+  register: er_image_id
+  changed_when: false
+
+- name: Read the running container image
+  ansible.builtin.command:
+    argv:
+      - podman
+      - inspect
+      - "--format={{ '{{.Image}}' }}"
+      - "{{ er_name }}"
+  become: true
+  become_user: "{{ er_user }}"
+  environment: "{{ er_podman_environment }}"
+  register: er_container_image
+  failed_when: false
+  changed_when: false
+
+# An empty stdout means there is no container yet, so the first start counts
+# as a change.
+- name: Record whether the image changed
+  ansible.builtin.set_fact:
+    er_image_changed: >-
+      {{ (er_container_image.stdout | trim) != (er_image_id.stdout | trim) }}
+...

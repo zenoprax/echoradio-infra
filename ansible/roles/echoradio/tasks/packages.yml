@@ -1,9 +1,8 @@
 ---
-- name: Install Podman, git, and the rootless prerequisites
+- name: Install Podman and the rootless prerequisites
   ansible.builtin.apt:
     name:
       - fuse-overlayfs
-      - git
       - nftables
       - passt
       - podman
@@ -24,16 +23,16 @@
   check_mode: false
   become: true
 
-- name: Require Podman 5.0 or newer for the .build Quadlet unit
+- name: Require Podman 5.0 or newer for per-user Quadlet units
   ansible.builtin.assert:
     that:
       - er_podman_version.stdout is match('^podman version ')
       - (er_podman_version.stdout | regex_replace('^podman version ', '') is version('5.0', '>='))
     fail_msg: >-
       Podman {{ er_podman_version.stdout | regex_replace('^podman version ', '') }} is installed,
-      but the declarative .build Quadlet unit requires Podman 5.0 or newer.
+      but per-user Quadlet units require Podman 5.0 or newer.
     success_msg: >-
       Podman {{ er_podman_version.stdout | regex_replace('^podman version ', '') }}
-      supports .build units.
+      supports per-user Quadlet units.
     quiet: true
 ...

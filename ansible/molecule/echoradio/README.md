@@ -26,7 +26,7 @@ Verify reboots the VM, then checks the service, the firewall rule, and the web e
 The pinned image is the Ubuntu 26.04 LTS (Resolute Raccoon) minimal cloud image from release 20261206.
 It is downloaded once to `~/.cache/echoradio-molecule` and checked against the pinned SHA256 sum.
 The overlay, cloud-init seed, SSH key, and serial log live in `~/.cache/echoradio-molecule/run`, the scenario's ephemeral directory.
-The guest needs outbound network access for `apt`, the GitHub checkout, and the container base image.
+The guest needs outbound network access for `apt` and the container image pull.
 
 ## Overrides
 
@@ -76,5 +76,5 @@ Controller-side temporary files live under `~/.cache/ansible/tmp`.
 ## Scope
 
 This scenario runs the amd64 image on the local host.
-The ARM64 build and Oracle's Ubuntu image are validated in the dev and ARM64 phases, not here.
+The ARM64 image is validated in the dev and ARM64 phases, not here.
 The harness is a development tool; CI does not run QEMU.

@@ -5,7 +5,7 @@ Wants=network-online.target
 After=network-online.target
 
 [Container]
-Image={{ er_name }}.build
+Image={{ er_image }}
 ContainerName={{ er_name }}
 Pull=never
 PublishPort={{ er_web_port }}:8080
@@ -19,6 +19,7 @@ LogDriver=journald
 
 [Service]
 Restart=always
+RestartSec=5
 TimeoutStartSec=900
 
 [Install]

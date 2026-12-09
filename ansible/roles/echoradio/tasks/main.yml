@@ -8,8 +8,8 @@
 - name: Configure rootless storage and the environment
   ansible.builtin.import_tasks: config.yml
 
-- name: Check out the pinned source
-  ansible.builtin.import_tasks: source.yml
+- name: Fetch the container image
+  ansible.builtin.import_tasks: image.yml
 
 - name: Configure the host firewall
   ansible.builtin.import_tasks: firewall.yml

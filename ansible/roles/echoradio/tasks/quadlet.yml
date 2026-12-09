@@ -18,16 +18,6 @@
   become: true
   register: er_volume_unit
 
-- name: Install the EchoRadio build unit
-  ansible.builtin.template:
-    src: echoradio.build.j2
-    dest: "{{ er_quadlet_dir }}/{{ er_name }}.build"
-    owner: root
-    group: root
-    mode: "0644"
-  become: true
-  register: er_build_unit
-
 - name: Install the EchoRadio container unit
   ansible.builtin.template:
     src: echoradio.container.j2
@@ -47,35 +37,7 @@
       - --user
       - "--machine={{ er_user }}@"
       - daemon-reload
-  when: er_volume_unit.changed or er_build_unit.changed or er_container_unit.changed
-  changed_when: true
-  become: true
-
-- name: Build the EchoRadio image
-  ansible.builtin.command:
-    argv:
-      - systemctl
-      - --user
-      - "--machine={{ er_user }}@"
-      - restart
-      - "{{ er_name }}-build.service"
-  when: >-
-    er_build_unit.changed or
-    (er_source_checkout is defined and er_source_checkout.changed)
-  changed_when: true
-  become: true
-
-- name: Start or restart EchoRadio
-  ansible.builtin.command:
-    argv:
-      - systemctl
-      - --user
-      - "--machine={{ er_user }}@"
-      - restart
-      - "{{ er_name }}.service"
-  when: >-
-    er_volume_unit.changed or er_build_unit.changed or er_container_unit.changed or
-    (er_source_checkout is defined and er_source_checkout.changed)
+  when: er_volume_unit.changed or er_container_unit.changed
   changed_when: true
   become: true
 
@@ -92,7 +54,31 @@
   failed_when: false
   become: true
 
-- name: Start EchoRadio if it is not running
+# The image was pulled before this point, so the only stop is the restart
+# itself. A run where the digest and the units are unchanged leaves the
+# service alone.
+- name: Decide whether EchoRadio needs a restart
+  ansible.builtin.set_fact:
+    er_restart_required: >-
+      {{ er_image_changed | bool
+         or er_volume_unit.changed
+         or er_container_unit.changed
+         or (er_env_file is defined and er_env_file.changed) }}
+
+- name: Restart EchoRadio when its image or units changed
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - restart
+      - "{{ er_name }}.service"
+  when: er_restart_required | bool
+  register: er_restart
+  changed_when: true
+  become: true
+
+- name: Start EchoRadio when it is not running
   ansible.builtin.command:
     argv:
       - systemctl
@@ -100,24 +86,25 @@
       - "--machine={{ er_user }}@"
       - start
       - "{{ er_name }}.service"
-  when: er_active.rc != 0
+  when:
+    - not (er_restart_required | bool)
+    - er_active.rc != 0
+  register: er_start
   changed_when: true
   become: true
 
-# The container's first start fixes ownership of the data volume, so allow a
-# few minutes before treating a non-active state as a failure.
-- name: Wait for EchoRadio to become active
-  ansible.builtin.command:
-    argv:
-      - systemctl
-      - --user
-      - "--machine={{ er_user }}@"
-      - is-active
-      - "{{ er_name }}.service"
-  register: er_active
-  until: er_active.rc == 0
+# The image ships a health check but its start period is 120 seconds, so give
+# the service five minutes before failing the run. A failed check stops the
+# play; the operator rolls back by hand.
+- name: Wait for EchoRadio to answer its health check
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ er_web_port }}/healthz"
+    status_code: 200
+    timeout: 5
+  register: er_health
+  until: er_health.status | default(0) == 200
   retries: 60
   delay: 5
   changed_when: false
-  become: true
+  when: (er_restart.changed | default(false)) or (er_start.changed | default(false))
 ...

@@ -53,4 +53,5 @@
     mode: "0640"
   become: true
   no_log: true
+  register: er_env_file
 ...

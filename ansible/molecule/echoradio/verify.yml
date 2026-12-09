@@ -24,7 +24,28 @@
           - >-
             (er_verify_podman.stdout | regex_replace('^podman version ', '')
             is version('5.0', '>='))
-        fail_msg: "Podman 5.0 or newer is required for the .build Quadlet unit."
+        fail_msg: "Podman 5.0 or newer is required for per-user Quadlet units."
+        quiet: true
+
+    - name: Read the image architecture in the service account storage
+      ansible.builtin.command:
+        argv:
+          - podman
+          - image
+          - inspect
+          - "--format={{ '{{.Architecture}}' }}"
+          - "{{ er_image }}"
+      become: true
+      become_user: "{{ er_user }}"
+      environment: "{{ er_podman_environment }}"
+      register: er_verify_image_arch
+      changed_when: false
+
+    - name: Require the image to match the guest architecture
+      ansible.builtin.assert:
+        that:
+          - er_verify_image_arch.stdout | trim == er_arch
+        fail_msg: "The pulled image does not match {{ er_arch }}."
         quiet: true
 
     - name: Check that lingering is enabled
@@ -44,7 +65,6 @@
         path: "{{ er_quadlet_dir }}/{{ item }}"
       loop:
         - "{{ er_volume_name }}.volume"
-        - "{{ er_name }}.build"
         - "{{ er_name }}.container"
       register: er_verify_units
 
