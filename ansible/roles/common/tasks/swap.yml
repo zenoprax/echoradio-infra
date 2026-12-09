@@ -1,58 +1,163 @@
 ---
-- name: Configure swap for memory-constrained hosts
-  when: (common_swap_size | string) not in ['', '0']
+# Swap is hard-coded to `/swapfile` and is sized by system RAM.
+# Override by setting `common_swap_size`; 0 disables both `swap` and `zswap`.
+- name: Read the swap file
+  ansible.builtin.stat:
+    path: /swapfile
+    get_checksum: false
+  register: common_swap_file
+
+- name: Read the active swap devices
+  ansible.builtin.slurp:
+    src: /proc/swaps
+  register: common_swap_active
+
+- name: Read the zswap kernel setting
+  ansible.builtin.slurp:
+    src: /sys/module/zswap/parameters/enabled
+  register: common_swap_zswap
+  failed_when: false
+
+- name: Set the swappiness
+  when: (common_swap_size_mb | int) > 0
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "{{ common_swap_swappiness }}"
+    sysctl_file: /etc/sysctl.d/99-swap.conf
+    state: present
+    reload: true
+
+- name: Configure the swap file
+  when: (common_swap_size_mb | int) > 0
   block:
-    - name: Check whether the swap file exists
-      ansible.builtin.stat:
-        path: "{{ common_swap_path }}"
-      register: common_swap_file
+    - name: Check whether the swap file matches the requested size
+      ansible.builtin.set_fact:
+        common_swap_needs_rebuild: >-
+          {{ not common_swap_file.stat.exists
+             or (common_swap_file.stat.size | int) != (common_swap_size_mb | int) * 1048576 }}
+
+    # No module creates or toggles a swap file, so util-linux is called directly.
+    - name: Stop the swap file before rebuilding it
+      ansible.builtin.command:
+        argv:
+          - swapoff
+          - /swapfile
+      when:
+        - common_swap_needs_rebuild
+        - "'/swapfile' in (common_swap_active.content | b64decode)"
+      changed_when: true
+
+    - name: Remove the old swap file
+      ansible.builtin.file:
+        path: /swapfile
+        state: absent
+      when: common_swap_needs_rebuild
 
     - name: Create the swap file
       ansible.builtin.command:
         argv:
           - fallocate
           - -l
-          - "{{ common_swap_size }}"
-          - "{{ common_swap_path }}"
-      when: not common_swap_file.stat.exists
+          - "{{ common_swap_size_mb }}M"
+          - /swapfile
+      when: common_swap_needs_rebuild
       changed_when: true
 
     - name: Set the swap file permissions
       ansible.builtin.file:
-        path: "{{ common_swap_path }}"
+        path: /swapfile
         owner: root
         group: root
         mode: "0600"
-
-    - name: Read the active swap devices
-      ansible.builtin.command:
-        argv:
-          - swapon
-          - --show=NAME
-          - --noheadings
-      register: common_active_swap
-      changed_when: false
 
     - name: Format the swap file
       ansible.builtin.command:
         argv:
           - mkswap
-          - "{{ common_swap_path }}"
-      when: common_swap_path not in common_active_swap.stdout_lines
+          - /swapfile
+      when: common_swap_needs_rebuild
       changed_when: true
 
     - name: Enable the swap file
       ansible.builtin.command:
         argv:
           - swapon
-          - "{{ common_swap_path }}"
-      when: common_swap_path not in common_active_swap.stdout_lines
+          - /swapfile
+      when: >-
+        common_swap_needs_rebuild
+        or '/swapfile' not in (common_swap_active.content | b64decode)
       changed_when: true
 
     - name: Persist the swap file in /etc/fstab
-      ansible.builtin.lineinfile:
-        path: /etc/fstab
-        regexp: '^{{ common_swap_path | regex_escape }}\s+'
-        line: "{{ common_swap_path }} none swap sw 0 0"
+      ansible.posix.mount:
+        path: none
+        src: /swapfile
+        fstype: swap
+        opts: sw
         state: present
+
+    - name: Require zswap support in the kernel
+      ansible.builtin.assert:
+        that: common_swap_zswap.content is defined
+        fail_msg: "/sys/module/zswap is missing; this kernel has no zswap support."
+
+    - name: Enable zswap on the kernel command line
+      ansible.builtin.blockinfile:
+        path: /etc/default/grub
+        marker: "# {mark} ANSIBLE MANAGED ZSWAP"
+        block: 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT zswap.enabled=1"'
+      notify: Update GRUB
+
+    - name: Enable zswap in the running kernel
+      ansible.builtin.shell:
+        # sysfs rejects the temp-file writes that copy and lineinfile use.
+        cmd: printf 'Y' > /sys/module/zswap/parameters/enabled
+      when: (common_swap_zswap.content | b64decode | trim) not in ['Y', '1']
+      changed_when: true
+
+- name: Disable swap and zswap
+  when: (common_swap_size_mb | int) == 0
+  block:
+    - name: Stop the swap file when it is active
+      ansible.builtin.command:
+        argv:
+          - swapoff
+          - /swapfile
+      when: "'/swapfile' in (common_swap_active.content | b64decode)"
+      changed_when: true
+
+    - name: Remove the swap entry from /etc/fstab
+      ansible.posix.mount:
+        path: none
+        src: /swapfile
+        fstype: swap
+        opts: sw
+        state: absent_from_fstab
+
+    - name: Remove the swap file
+      ansible.builtin.file:
+        path: /swapfile
+        state: absent
+
+    - name: Disable zswap on the kernel command line
+      ansible.builtin.blockinfile:
+        path: /etc/default/grub
+        marker: "# {mark} ANSIBLE MANAGED ZSWAP"
+        block: 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT zswap.enabled=0"'
+      notify: Update GRUB
+
+    - name: Disable zswap in the running kernel
+      ansible.builtin.shell:
+        cmd: printf 'N' > /sys/module/zswap/parameters/enabled
+      when: (common_swap_zswap.content | default('') | b64decode | trim) in ['Y', '1']
+      changed_when: true
+
+    # Swap is off, so put swappiness back to the kernel default.
+    - name: Reset the swappiness to the kernel default
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: 60
+        sysctl_file: /etc/sysctl.d/99-swap.conf
+        state: present
+        reload: true
 ...
