@@ -9,6 +9,7 @@ tfplan
 crash.log
 .terraform.tfstate.lock.info
 *.terraform.lock.hcl
+terraform/backend.hcl
 
 # Terraform variable files hold OCIDs and other sensitive deployment values.
 *.tfvars
