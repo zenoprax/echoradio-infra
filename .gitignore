@@ -1,1 +1,17 @@
 docs/
+
+# Terraform working directories and state.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+.terraform.tfstate.lock.info
+*.terraform.lock.hcl
+
+# Terraform variable files hold OCIDs and other sensitive deployment values.
+*.tfvars
+*.tfvars.json
+network.tf
+outputs.tf
