@@ -1,6 +1,7 @@
 ---
 # Ansible Lint configuration
-# `ansible/.yamllint` is applied in addition to top-level `.yamllint`.
+# `ansible/.yamllint` is the yamllint config discovered when the lint task
+# runs from `ansible/`; the top-level `.yamllint` is not used there.
 # Docs: https://ansible.readthedocs.io/projects/lint/configuring/
 
 # Profiles include `basic`, `moderate`, and `production`.
@@ -10,8 +11,12 @@ profile: production
 # requirements or refresh schemas.
 offline: true
 
+# `exclude_paths` are matched against the paths ansible-lint sees, so a bare
+# pattern applies at any depth and works from both the repo root and
+# `ansible/` (where `mise run lint:ansible` runs).
 exclude_paths:
-  - ansible/collections/
+  - collections/
+  - "*.sops.yml"
 
 # Report warnings without failing the run; only errors fail.
 strict: false

@@ -7,6 +7,7 @@ extends: default
 
 ignore: |
   *.sops.yml
+  */inventory/host_vars/*
 
 rules:
   line-length:

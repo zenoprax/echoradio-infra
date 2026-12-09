@@ -5,6 +5,10 @@
 # Installer backend for the pypi tools below.
 uv = "0"
 
+# Infrastructure as code.
+terraform = "1.17"
+tflint = "0"
+
 # Linting: YAML files and commit messages.
 "pypi:yamllint" = "1"
 "pypi:gitlint-core" = "0.19"
@@ -24,12 +28,12 @@ age = "1"
 gitleaks = "8"
 
 [env]
-# ansible-lint and molecule both need the monorepo layout, not the cwd.
-ANSIBLE_CONFIG = "{{ config_root }}/ansible/ansible.cfg"
+TF_DIR = "{{ get_env(name='TF_DIR', default='terraform') }}"
+ANSIBLE_DIR = "{{ get_env(name='ANSIBLE_DIR', default='ansible') }}"
 
 [tasks.lint]
-description = "Lint YAML files and Ansible content"
-depends = ["lint:yaml", "lint:secrets", "lint:ansible"]
+description = "Lint YAML files, Ansible content, and Terraform"
+depends = ["lint:yaml", "lint:secrets", "lint:ansible", "lint:terraform"]
 
 [tasks."lint:yaml"]
 description = "Lint YAML files"
@@ -41,11 +45,64 @@ run = "gitleaks git --staged --redact --no-banner"
 
 [tasks."lint:ansible"]
 description = "Lint Ansible roles and playbooks"
-run = "ansible-lint --yamllint-file ansible/.yamllint ansible"
+dir = "{{env.ANSIBLE_DIR}}"
+run = "ansible-lint"
+
+[tasks."lint:terraform"]
+description = "Lint `.tf` files using `.tflint.hcl`"
+dir = "{{env.TF_DIR}}"
+run = "tflint"
+
+[tasks."tf:plan"]
+description = "Plan Terraform changes and save the plan"
+dir = "{{env.TF_DIR}}"
+run = "terraform plan -out=tfplan"
+
+[tasks."tf:apply"]
+description = "Apply the plan written by tf:plan"
+dir = "{{env.TF_DIR}}"
+run = "terraform apply tfplan"
+
+[tasks."tf:state"]
+description = "Print the state of Terraform resources"
+dir = "{{env.TF_DIR}}"
+run = "terraform state list"
+
+[tasks."tf:validate"]
+description = "Initialize without a backend and validate the Terraform root"
+dir = "{{env.TF_DIR}}"
+run = '''
+terraform init -backend=false -input=false
+terraform validate
+'''
+
+[tasks."tf:format"]
+description = "Format `.tf` files recursively and automatically"
+dir = "{{env.TF_DIR}}"
+run = "terraform fmt -recursive"
+
+[tasks."ansible:inventory"]
+description = "Generate host connection vars from Terraform outputs"
+dir = "{{env.TF_DIR}}"
+run = '''
+set -euo pipefail
+mkdir -p {{env.ANSIBLE_DIR}}/inventory/host_vars"
+terraform output -json instances \
+  | jq -r 'to_entries[] | .key + " " + .value.public_ip' \
+  | while read -r name public_ip; do
+      printf 'ansible_host: %s\n' "$public_ip" \
+        > {{env.ANSIBLE_DIR}}/inventory/host_vars/$name.yml"
+    done
+'''
+
+[tasks."ansible:requirements"]
+description = "Install the Ansible collections"
+dir = "{{env.ANSIBLE_DIR}}"
+run = "ansible-galaxy collection install -r requirements.yml"
 
 [tasks."test:echoradio"]
 description = "Run the EchoRadio role in a QEMU VM through Molecule"
-dir = "ansible"
+dir = "{{env.ANSIBLE_DIR}}"
 run = '''
 MOLECULE_EPHEMERAL_DIRECTORY="${XDG_CACHE_HOME:-$HOME/.cache}/echoradio-molecule/run" \
 ANSIBLE_DEPRECATION_WARNINGS=False \

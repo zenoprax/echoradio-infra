@@ -15,3 +15,6 @@ crash.log
 *.tfvars.json
 network.tf
 outputs.tf
+
+# Terraform-generated IP addresses for Ansible
+ansible/inventory/host_vars/

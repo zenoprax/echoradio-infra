@@ -52,4 +52,5 @@
     group: "{{ er_group }}"
     mode: "0640"
   become: true
+  no_log: true
 ...
