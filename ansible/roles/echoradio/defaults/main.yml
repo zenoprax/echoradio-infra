@@ -34,7 +34,7 @@ er_image: "localhost/{{ er_name }}:{{ er_source_ref }}"
 # Docker sets TARGETARCH automatically; Podman does not. The upstream
 # Dockerfile uses it to choose the Liquidsoap .deb.
 er_build_arch: >-
-  {{ 'arm64' if ansible_architecture | default('x86_64') in ['aarch64', 'arm64']
+  {{ 'arm64' if (ansible_facts['architecture'] | default('x86_64')) in ['aarch64', 'arm64']
      else 'amd64' }}
 
 # Subordinate UID/GID range allocated to the service account.
