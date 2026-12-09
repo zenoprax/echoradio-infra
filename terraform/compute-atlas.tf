@@ -13,7 +13,6 @@ resource "oci_core_instance" "atlas" {
   create_vnic_details {
     display_name   = "atlas"
     hostname_label = "atlas"
-    private_ip     = var.private_ip_atlas
   }
 
   availability_config {
@@ -33,9 +32,4 @@ variable "image_id_atlas" {
   type        = string
   # Oldest "Ubuntu 24 Minimal" image for ARM64
   default = "ocid1.image.oc1.phx.aaaaaaaame5af3onauf35n5nth4efynuag67gkakivhvp26othxzjfvj4ria"
-}
-
-variable "private_ip_atlas" {
-  description = "Private IP address for atlas."
-  type        = string
 }

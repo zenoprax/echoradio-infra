@@ -13,7 +13,6 @@ resource "oci_core_instance" "pollux" {
   create_vnic_details {
     display_name   = "pollux"
     hostname_label = "pollux"
-    private_ip     = var.private_ip_pollux
   }
 
   availability_config {
@@ -33,10 +32,5 @@ variable "image_id_pollux" {
   type        = string
   # Oldest "Ubuntu 24 Minimal" image for AMD64
   default = "ocid1.image.oc1.phx.aaaaaaaa7lrrikhww2qdgf2wuayxyqulse65engkl4sfvi3wradgqbcdtfzq"
-}
-
-variable "private_ip_pollux" {
-  description = "Private IP address for pollux."
-  type        = string
 }
 

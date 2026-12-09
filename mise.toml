@@ -86,10 +86,11 @@ description = "Generate host connection vars from Terraform outputs"
 run = '''
 set -euo pipefail
 mkdir -p "$ANSIBLE_DIR/inventory/host_vars"
-terraform -chdir="$TF_DIR" output -json instances \
-  | jq -r 'to_entries[] | .key + " " + .value.public_ip' \
-  | while read -r name public_ip; do
-      printf 'ansible_host: %s\n' "$public_ip" \
+instances="$(terraform -chdir="$TF_DIR" output -json instances)"
+printf '%s' "$instances" \
+  | jq -r 'to_entries[] | "\(.key) \(.value.public_ip) \(.value.image_name)"' \
+  | while read -r name public_ip image_name; do
+      printf 'ansible_host: %s\nimage_name: "%s"\n' "$public_ip" "$image_name" \
         > "$ANSIBLE_DIR/inventory/host_vars/$name.yml"
     done
 '''

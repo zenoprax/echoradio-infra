@@ -13,7 +13,6 @@ resource "oci_core_instance" "castor" {
   create_vnic_details {
     display_name   = "castor"
     hostname_label = "castor"
-    private_ip     = var.private_ip_castor
   }
 
   availability_config {
@@ -35,7 +34,3 @@ variable "image_id_castor" {
   default = "ocid1.image.oc1.phx.aaaaaaaa7lrrikhww2qdgf2wuayxyqulse65engkl4sfvi3wradgqbcdtfzq"
 }
 
-variable "private_ip_castor" {
-  description = "Private IP address for castor."
-  type        = string
-}
