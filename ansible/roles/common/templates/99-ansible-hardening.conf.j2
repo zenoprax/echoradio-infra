@@ -1,0 +1,6 @@
+# Managed by Ansible.
+PasswordAuthentication {{ 'yes' if common_ssh_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication {{ 'yes' if common_ssh_password_authentication | bool else 'no' }}
+PermitRootLogin {{ 'yes' if common_ssh_permit_root_login | bool else 'no' }}
+PubkeyAuthentication yes
+X11Forwarding no

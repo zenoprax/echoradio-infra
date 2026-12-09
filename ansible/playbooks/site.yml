@@ -1,0 +1,9 @@
+---
+- name: Configure the managed hosts
+  hosts: all
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: common
+...

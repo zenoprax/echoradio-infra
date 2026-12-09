@@ -1,0 +1,58 @@
+---
+- name: Configure swap for memory-constrained hosts
+  when: (common_swap_size | string) not in ['', '0']
+  block:
+    - name: Check whether the swap file exists
+      ansible.builtin.stat:
+        path: "{{ common_swap_path }}"
+      register: common_swap_file
+
+    - name: Create the swap file
+      ansible.builtin.command:
+        argv:
+          - fallocate
+          - -l
+          - "{{ common_swap_size }}"
+          - "{{ common_swap_path }}"
+      when: not common_swap_file.stat.exists
+      changed_when: true
+
+    - name: Set the swap file permissions
+      ansible.builtin.file:
+        path: "{{ common_swap_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Read the active swap devices
+      ansible.builtin.command:
+        argv:
+          - swapon
+          - --show=NAME
+          - --noheadings
+      register: common_active_swap
+      changed_when: false
+
+    - name: Format the swap file
+      ansible.builtin.command:
+        argv:
+          - mkswap
+          - "{{ common_swap_path }}"
+      when: common_swap_path not in common_active_swap.stdout_lines
+      changed_when: true
+
+    - name: Enable the swap file
+      ansible.builtin.command:
+        argv:
+          - swapon
+          - "{{ common_swap_path }}"
+      when: common_swap_path not in common_active_swap.stdout_lines
+      changed_when: true
+
+    - name: Persist the swap file in /etc/fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '^{{ common_swap_path | regex_escape }}\s+'
+        line: "{{ common_swap_path }} none swap sw 0 0"
+        state: present
+...

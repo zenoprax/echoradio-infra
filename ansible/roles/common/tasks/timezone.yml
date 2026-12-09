@@ -1,0 +1,21 @@
+---
+- name: Read the current timezone
+  ansible.builtin.command:
+    argv:
+      - timedatectl
+      - show
+      - --property=Timezone
+      - --value
+  register: common_current_timezone
+  changed_when: false
+  check_mode: false
+
+- name: Set the timezone
+  ansible.builtin.command:
+    argv:
+      - timedatectl
+      - set-timezone
+      - "{{ common_timezone }}"
+  when: (common_current_timezone.stdout | trim) != common_timezone
+  changed_when: true
+...

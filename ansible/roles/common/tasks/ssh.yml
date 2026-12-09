@@ -1,0 +1,10 @@
+---
+- name: Harden the SSH server
+  ansible.builtin.template:
+    src: 99-ansible-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-ansible-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ssh
+...

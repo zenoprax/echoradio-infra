@@ -1,0 +1,7 @@
+---
+er_source_repo: https://github.com/securitypedant/echoradio.git
+er_source_ref: "2.2.0"
+
+# The AMD64 dev hosts have 1 GB of RAM; the image build needs swap to avoid OOM.
+common_swap_size: "2G"
+...

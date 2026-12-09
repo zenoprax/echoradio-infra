@@ -1,0 +1,22 @@
+---
+- name: Configure the hostname
+  ansible.builtin.import_tasks: hostname.yml
+
+- name: Install base packages
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Configure swap
+  ansible.builtin.import_tasks: swap.yml
+
+- name: Configure the timezone
+  ansible.builtin.import_tasks: timezone.yml
+
+- name: Create the Ansible management user
+  ansible.builtin.import_tasks: users.yml
+
+- name: Harden SSH
+  ansible.builtin.import_tasks: ssh.yml
+
+- name: Configure automatic security upgrades
+  ansible.builtin.import_tasks: unattended.yml
+...

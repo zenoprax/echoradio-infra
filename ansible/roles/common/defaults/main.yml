@@ -1,0 +1,55 @@
+---
+# Defaults for the common role: baseline configuration for every managed host.
+
+# The managed hosts should report times in UTC.
+common_timezone: Etc/UTC
+
+# Optional swap file for hosts with little memory. Empty disables it.
+common_swap_size: ""
+common_swap_path: /swapfile
+
+# Packages installed on every managed host.
+common_packages:
+  - apt-listchanges
+  - ca-certificates
+  - curl
+  - gnupg
+  - htop
+  - jq
+  - needrestart
+  - python3-apt
+  - rsync
+  - sudo
+  - systemd-timesyncd
+  - tzdata
+  - unattended-upgrades
+  - vim-tiny
+
+# Dedicated management account, used for all Ansible operations.
+# The inventory sets `common_ansible_user`; this default is the fallback.
+# The group and home follow the account name so they cannot drift from it.
+common_ansible_user: ansible
+common_ansible_group: "{{ common_ansible_user }}"
+common_ansible_uid: 2000
+common_ansible_gid: 2000
+common_ansible_home: "/home/{{ common_ansible_user }}"
+common_ansible_shell: /bin/bash
+
+# Public key installed for the management account.
+# Set this in inventory/group_vars/all.yml.
+common_ansible_public_key: ""
+
+# Automatic security upgrades.
+common_unattended_upgrade_all: false
+common_unattended_automatic_reboot: false
+
+# Reboot window per host, in 24-hour HH:MM in the host timezone (UTC here).
+# The inventory assigns one slot per host so hosts that serve the same
+# service reboot one at a time; unlisted hosts fall back to 03:00.
+common_unattended_reboot_windows: {}
+common_unattended_reboot_time: "{{ common_unattended_reboot_windows.get(inventory_hostname, '03:00') }}"
+
+# SSH hardening.
+common_ssh_password_authentication: false
+common_ssh_permit_root_login: false
+...

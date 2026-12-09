@@ -1,0 +1,19 @@
+---
+- name: Create the Ansible management account
+  hosts: all
+  become: true
+  gather_facts: true
+
+  # The initial connection uses the OCI-created account and the key from your
+  # SSH config. Clear the management key so SSH picks its own, and override
+  # only the connection user; `common_ansible_user` stays `ansible`.
+  vars:
+    ansible_user: ubuntu
+    ansible_ssh_private_key_file: "{{ lookup('env', 'HOME') }}/.ssh/2021-03-09"
+
+  tasks:
+    - name: Create the Ansible user and install its key
+      ansible.builtin.import_role:
+        name: common
+        tasks_from: users
+...

@@ -1,0 +1,56 @@
+---
+- name: Require the management public key
+  ansible.builtin.assert:
+    that:
+      - common_ansible_public_key | length > 0
+    fail_msg: >-
+      Set common_ansible_public_key in inventory/group_vars/all.yml.
+    quiet: true
+
+- name: Create the Ansible group
+  ansible.builtin.group:
+    name: "{{ common_ansible_group }}"
+    gid: "{{ common_ansible_gid }}"
+    state: present
+
+- name: Create the Ansible user
+  ansible.builtin.user:
+    name: "{{ common_ansible_user }}"
+    uid: "{{ common_ansible_uid }}"
+    group: "{{ common_ansible_group }}"
+    groups: sudo
+    append: true
+    home: "{{ common_ansible_home }}"
+    shell: "{{ common_ansible_shell }}"
+    create_home: true
+    password_lock: true
+    state: present
+
+- name: Allow the Ansible user passwordless sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-ansible
+    content: |
+      # Managed by Ansible.
+      {{ common_ansible_user }} ALL=(ALL) NOPASSWD: ALL
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Ensure the Ansible user .ssh directory exists
+  ansible.builtin.file:
+    path: "{{ common_ansible_home }}/.ssh"
+    state: directory
+    owner: "{{ common_ansible_user }}"
+    group: "{{ common_ansible_group }}"
+    mode: "0700"
+
+- name: Install the Ansible user public key
+  ansible.builtin.lineinfile:
+    path: "{{ common_ansible_home }}/.ssh/authorized_keys"
+    line: "{{ common_ansible_public_key }}"
+    create: true
+    owner: "{{ common_ansible_user }}"
+    group: "{{ common_ansible_group }}"
+    mode: "0600"
+...
