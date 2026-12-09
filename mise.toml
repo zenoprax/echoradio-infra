@@ -83,15 +83,14 @@ run = "terraform fmt -recursive"
 
 [tasks."ansible:inventory"]
 description = "Generate host connection vars from Terraform outputs"
-dir = "{{env.TF_DIR}}"
 run = '''
 set -euo pipefail
-mkdir -p {{env.ANSIBLE_DIR}}/inventory/host_vars"
-terraform output -json instances \
+mkdir -p "$ANSIBLE_DIR/inventory/host_vars"
+terraform -chdir="$TF_DIR" output -json instances \
   | jq -r 'to_entries[] | .key + " " + .value.public_ip' \
   | while read -r name public_ip; do
       printf 'ansible_host: %s\n' "$public_ip" \
-        > {{env.ANSIBLE_DIR}}/inventory/host_vars/$name.yml"
+        > "$ANSIBLE_DIR/inventory/host_vars/$name.yml"
     done
 '''
 
