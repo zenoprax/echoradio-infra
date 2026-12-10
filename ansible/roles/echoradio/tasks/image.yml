@@ -3,7 +3,7 @@
   ansible.builtin.assert:
     that:
       - er_image | default('') | length > 0
-    fail_msg: Set er_image in inventory group_vars or host_vars.
+    fail_msg: er_image is empty; remove the inventory override or set a tag.
     quiet: true
 
 - name: Pull the EchoRadio image for the host architecture

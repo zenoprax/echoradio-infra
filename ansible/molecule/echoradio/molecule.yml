@@ -50,5 +50,4 @@ provisioner:
   inventory:
     links:
       hosts.yml: inventory/hosts.yml
-      group_vars: inventory/group_vars
 ...

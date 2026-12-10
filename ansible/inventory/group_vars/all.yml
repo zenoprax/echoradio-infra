@@ -17,6 +17,4 @@ common_unattended_reboot_windows:
   castor: "19:00"
   pollux: "20:00"
   atlas: "21:00"
-
-er_image: docker.io/simonsecuritypedant/echoradio:2.2.0
 ...
