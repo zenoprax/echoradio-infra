@@ -1,4 +1,12 @@
 ---
+- name: Add the Podman package repository
+  ansible.builtin.import_tasks: podman-repo.yml
+
+# The repository task notifies a cache refresh; run it before the install so
+# the new suite is visible.
+- name: Refresh the apt cache before installing Podman
+  ansible.builtin.meta: flush_handlers
+
 - name: Install Podman and the rootless prerequisites
   ansible.builtin.import_tasks: packages.yml
 

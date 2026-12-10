@@ -4,11 +4,11 @@
   connection: local
   gather_facts: false
   vars:
-    # Ubuntu 26.04 LTS (Resolute Raccoon) minimal cloud image, release 20261206.
+    # Ubuntu 24.04 LTS (Noble Numbat) minimal cloud image, release 20261203.
     echoradio_test_image_url: >-
-      https://cloud-images.ubuntu.com/minimal/releases/resolute/release-20261206/ubuntu-26.04-minimal-cloudimg-amd64.img
+      https://cloud-images.ubuntu.com/minimal/releases/noble/release-20261203/ubuntu-24.04-minimal-cloudimg-amd64.img
     echoradio_test_image_sha256: >-
-      11e6cdb594cad62338f60439bca0d9d2814909597afda0bde36995239d6e0691
+      104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d
     echoradio_test_image_cache: "{{ lookup('env', 'HOME') }}/.cache/echoradio-molecule"
   tasks:
     - name: Start the QEMU VM

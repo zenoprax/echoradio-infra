@@ -29,6 +29,35 @@ er_podman_environment:
 # Quadlet reads units from a per-UID directory.
 er_quadlet_dir: "/etc/containers/systemd/users/{{ er_uid }}"
 
+# Ubuntu 24.04 ships Podman 4.9, which cannot load the per-user Quadlet
+# directory. The hosts are provisioned from fresh images, so the role installs
+# the upstream-built stack from https://github.com/slazarov/podman-ubuntu
+# instead of the distribution packages.
+er_podman_repo_uri: https://slazarov.github.io/podman-ubuntu
+er_podman_repo_key_url: https://slazarov.github.io/podman-ubuntu/podman-ubuntu.gpg
+
+# `stable` follows Podman 6.x; `v5` stays on the 5.x maintenance line.
+er_podman_repo_track: stable
+
+# The repository publishes one suite per Ubuntu release.
+er_podman_repo_suites:
+  noble: "2404"
+  resolute: "2604"
+er_podman_repo_suite: >-
+  {{ er_podman_repo_track }}-{{ er_podman_repo_suites.get(
+     ansible_facts.get('distribution_release', ''), '') }}
+
+# The suite ships its own podman, crun, conmon, netavark, aardvark-dns, pasta,
+# and fuse-overlayfs, so the distribution copies are never installed.
+# `nftables` serves the firewall and `uidmap` supplies newuidmap/newgidmap.
+# `podman-fuse-overlayfs` is only a Recommends of the suite; list it so a host
+# with install-recommends disabled still gets the rootless overlay driver.
+er_podman_packages:
+  - nftables
+  - podman-fuse-overlayfs
+  - podman-suite
+  - uidmap
+
 # `er_image` is supplied by inventory group_vars or host_vars.
 er_arch: >-
   {{ 'arm64' if (ansible_facts['architecture'] | default('x86_64')) in ['aarch64', 'arm64']

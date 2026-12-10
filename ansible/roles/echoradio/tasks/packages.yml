@@ -1,13 +1,9 @@
 ---
-- name: Install Podman and the rootless prerequisites
+# The suite ships its own podman, crun, conmon, netavark, aardvark-dns, pasta,
+# and fuse-overlayfs, so the distribution packages are never installed.
+- name: Install the Podman suite and the rootless prerequisites
   ansible.builtin.apt:
-    name:
-      - fuse-overlayfs
-      - nftables
-      - passt
-      - podman
-      - slirp4netns
-      - uidmap
+    name: "{{ er_podman_packages }}"
     state: present
     update_cache: true
     cache_valid_time: 3600

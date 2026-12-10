@@ -1,7 +1,7 @@
 # EchoRadio Molecule scenario
 
-This scenario boots a disposable Ubuntu 26.04 LTS minimal cloud image with QEMU and applies the `echoradio` role over SSH.
-It is the local stand-in for the OCI dev host: the same Ubuntu release, a real kernel, real systemd, and real rootless Podman.
+This scenario boots a disposable Ubuntu 24.04 LTS minimal cloud image with QEMU and applies the `echoradio` role over SSH.
+It is the local stand-in for the OCI host: the same Ubuntu release, a real kernel, real systemd, and real rootless Podman.
 
 ## Prerequisites
 
@@ -23,10 +23,11 @@ The task runs `molecule test -s echoradio` from `ansible/`.
 The sequence is syntax, create, prepare, converge, idempotence, verify, and destroy.
 Verify reboots the VM, then checks the service, the firewall rule, and the web endpoint again.
 
-The pinned image is the Ubuntu 26.04 LTS (Resolute Raccoon) minimal cloud image from release 20261206.
+The pinned image is the Ubuntu 24.04 LTS (Noble Numbat) minimal cloud image from release 20261203.
 It is downloaded once to `~/.cache/echoradio-molecule` and checked against the pinned SHA256 sum.
 The overlay, cloud-init seed, SSH key, and serial log live in `~/.cache/echoradio-molecule/run`, the scenario's ephemeral directory.
-The guest needs outbound network access for `apt` and the container image pull.
+The guest needs outbound network access for `apt`, including the `podman-ubuntu` repository, and the container image pull.
+Because the minimal image ships no Podman, a passing run proves the DEB822 source and the suite install, not just the role around them.
 
 ## Overrides
 

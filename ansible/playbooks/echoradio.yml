@@ -1,6 +1,6 @@
 ---
 - name: Deploy EchoRadio
-  hosts: amd64
+  hosts: all
   become: false
   gather_facts: true
 

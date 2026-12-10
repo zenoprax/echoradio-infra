@@ -27,6 +27,20 @@
         fail_msg: "Podman 5.0 or newer is required for per-user Quadlet units."
         quiet: true
 
+    - name: Read the podman-ubuntu source list
+      ansible.builtin.slurp:
+        src: /etc/apt/sources.list.d/podman-ubuntu.sources
+      register: er_verify_source
+
+    - name: Require the podman-ubuntu suite for this release
+      ansible.builtin.assert:
+        that:
+          - >-
+            ("Suites: " ~ er_podman_repo_suite)
+            in (er_verify_source.content | b64decode)
+        fail_msg: "The podman-ubuntu source does not select {{ er_podman_repo_suite }}."
+        quiet: true
+
     - name: Read the image architecture in the service account storage
       ansible.builtin.command:
         argv:
