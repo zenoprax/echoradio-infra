@@ -1,13 +1,34 @@
 #!/usr/bin/env sh
 # Check the commit message against .gitlint.
+# A rejected message is saved to .git/COMMIT_MSG_DRAFT so the next `git commit`
+# resumes it instead of starting from a blank template.
 # Enable once per clone: git config core.hooksPath .githooks
 set -eu
 
 PATH="$HOME/.local/bin:$PATH"
 
+msgfile=$1
+draft=$(git rev-parse --git-path COMMIT_MSG_DRAFT)
+
+# Keep the message only: drop the verbose diff below the scissors line and the
+# comment block that a commit template or git itself adds to the file.
+save_draft() {
+    sed '/^# *-* *>8 *-*$/,$d' "$msgfile" \
+        | git stripspace --strip-comments > "$draft"
+}
+
 if ! command -v mise >/dev/null 2>&1; then
-    echo "commit-msg: mise is not installed; cannot run gitlint." >&2
+    save_draft
+    echo "commit-msg: mise is not installed; the message is in $draft." >&2
     exit 1
 fi
 
-exec mise exec -- gitlint --msg-filename "$1"
+if mise exec -- gitlint --msg-filename "$msgfile"; then
+    rm -f "$draft"
+    exit 0
+fi
+
+save_draft
+echo "commit-msg: the message was saved to $draft." >&2
+echo "commit-msg: run \`git commit\` to resume it, or \`git commit -e -F $draft\`." >&2
+exit 1

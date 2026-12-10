@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+# Restore a message that gitlint rejected on the previous attempt.
+# Git also passes "template" here when commit.template is set, so only a source
+# that already carries the message is left alone.
+# Enable once per clone: git config core.hooksPath .githooks
+set -eu
+
+msgfile=$1
+source=${2:-}
+
+case $source in
+    message|commit|merge|squash)
+        exit 0
+        ;;
+esac
+
+draft=$(git rev-parse --git-path COMMIT_MSG_DRAFT)
+if [ ! -s "$draft" ]; then
+    exit 0
+fi
+
+# Put the draft above the template and status comments git just wrote, so the
+# retry opens on the previous message and still shows the guidance below it.
+merged=$draft.$$
+cat "$draft" > "$merged"
+printf '\n' >> "$merged"
+cat "$msgfile" >> "$merged"
+mv "$merged" "$msgfile"

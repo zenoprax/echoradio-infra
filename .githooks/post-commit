@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Drop the saved draft once a commit succeeds.
+# Enable once per clone: git config core.hooksPath .githooks
+set -eu
+
+rm -f "$(git rev-parse --git-path COMMIT_MSG_DRAFT)"
