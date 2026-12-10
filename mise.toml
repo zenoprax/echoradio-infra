@@ -82,16 +82,22 @@ dir = "{{env.TF_DIR}}"
 run = "terraform fmt -recursive"
 
 [tasks."ansible:inventory"]
-description = "Generate host connection vars from Terraform outputs"
+description = "Point each host's ansible_host at its Terraform address"
 run = '''
 set -euo pipefail
 mkdir -p "$ANSIBLE_DIR/inventory/host_vars"
-instances="$(terraform -chdir="$TF_DIR" output -json instances)"
-printf '%s' "$instances" \
-  | jq -r 'to_entries[] | "\(.key) \(.value.public_ip) \(.value.image_name)"' \
-  | while read -r name public_ip image_name; do
-      printf 'ansible_host: %s\nimage_name: "%s"\n' "$public_ip" "$image_name" \
-        > "$ANSIBLE_DIR/inventory/host_vars/$name.yml"
+terraform -chdir="$TF_DIR" output -json instances \
+  | jq -r 'to_entries[] | "\(.key) \(.value.public_ip)"' \
+  | while read -r name public_ip; do
+      file="$ANSIBLE_DIR/inventory/host_vars/$name.yml"
+      if [ -f "$file" ] && grep -q '^ansible_host:' "$file"; then
+        sed -i "s|^ansible_host:.*|ansible_host: $public_ip|" "$file"
+      else
+        if [ -f "$file" ] && [ -n "$(tail -c1 "$file")" ]; then
+          printf '\n' >> "$file"
+        fi
+        printf 'ansible_host: %s\n' "$public_ip" >> "$file"
+      fi
     done
 '''
 
