@@ -12,7 +12,7 @@ PublishPort={{ er_web_port }}:8080
 {% if er_publish_icecast | bool %}
 PublishPort={{ er_icecast_port }}:8000
 {% endif %}
-Volume={{ er_volume_name }}.volume:/app/data
+Volume={{ er_data_dir }}:/app/data
 EnvironmentFile={{ er_config_dir }}/echoradio.env
 Timezone=UTC
 LogDriver=journald

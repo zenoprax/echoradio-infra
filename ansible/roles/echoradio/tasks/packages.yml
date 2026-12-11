@@ -1,6 +1,4 @@
 ---
-# The suite ships its own podman, crun, conmon, netavark, aardvark-dns, pasta,
-# and fuse-overlayfs, so the distribution packages are never installed.
 - name: Install the Podman suite and the rootless prerequisites
   ansible.builtin.apt:
     name: "{{ er_podman_packages }}"

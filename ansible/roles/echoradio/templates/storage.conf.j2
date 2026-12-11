@@ -1,6 +1,6 @@
 # Managed by Ansible.
-# Rootless Podman storage lives outside the account's default XDG data path so
-# the container data is easy to find and back up.
+# Keep the rootless store in the account home. With only the graphroot set,
+# volumes resolve to <graphroot>/volumes and the image store stays inside it;
+# the runroot keeps Podman's rootless default under XDG_RUNTIME_DIR.
 [storage]
-driver = "overlay"
 graphroot = "{{ er_graphroot }}"

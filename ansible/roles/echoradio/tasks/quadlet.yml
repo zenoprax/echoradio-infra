@@ -8,16 +8,6 @@
     mode: "0755"
   become: true
 
-- name: Install the EchoRadio data volume unit
-  ansible.builtin.template:
-    src: echoradio-data.volume.j2
-    dest: "{{ er_quadlet_dir }}/{{ er_volume_name }}.volume"
-    owner: root
-    group: root
-    mode: "0644"
-  become: true
-  register: er_volume_unit
-
 - name: Install the EchoRadio container unit
   ansible.builtin.template:
     src: echoradio.container.j2
@@ -27,19 +17,14 @@
     mode: "0644"
   become: true
   register: er_container_unit
+  notify: Reload the user systemd manager
 
 # Root drives the service user's manager over the system bus. This does not
 # need the user bus that an SSH session lacks.
-- name: Reload the user systemd manager so Quadlet generates the units
-  ansible.builtin.command:
-    argv:
-      - systemctl
-      - --user
-      - "--machine={{ er_user }}@"
-      - daemon-reload
-  when: er_volume_unit.changed or er_container_unit.changed
-  changed_when: true
-  become: true
+# The reload runs before the service check so a new unit is visible to
+# systemctl; the handler is flushed here rather than at the end of the play.
+- name: Reload the user systemd manager before touching the service
+  ansible.builtin.meta: flush_handlers
 
 - name: Check whether EchoRadio is active
   ansible.builtin.command:
@@ -52,20 +37,18 @@
   register: er_active
   changed_when: false
   failed_when: false
+  check_mode: false
   become: true
 
-# The image was pulled before this point, so the only stop is the restart
-# itself. A run where the digest and the units are unchanged leaves the
-# service alone.
 - name: Decide whether EchoRadio needs a restart
   ansible.builtin.set_fact:
     er_restart_required: >-
       {{ er_image_changed | bool
-         or er_volume_unit.changed
          or er_container_unit.changed
-         or (er_env_file is defined and er_env_file.changed) }}
+         or (er_env_file is defined and er_env_file.changed)
+         or (er_config_changed | default(false)) }}
 
-- name: Restart EchoRadio when its image or units changed
+- name: Restart EchoRadio when its image, unit, environment, or configuration changed
   ansible.builtin.command:
     argv:
       - systemctl

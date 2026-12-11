@@ -2,11 +2,11 @@
 # Defaults for the echoradio role.
 # Variables use the `er_` prefix, short for EchoRadio.
 
-# Base name for units, paths, the image tag, and the volume.
+# Base name for units, paths, and the image tag.
 er_name: echoradio
 
 # Dedicated system account that runs the rootless Podman units.
-# no login shell and no /home directory; uses `/var/lib/echoradio` by default
+# No login shell; the role creates `/home/svc-echoradio` as the service home.
 er_user: svc-{{ er_name }}
 er_group: svc-{{ er_name }}
 
@@ -18,9 +18,11 @@ er_gid: 2001
 er_subid_start: 200000
 er_subid_count: 65536
 
-# Service state
-er_state_dir: "/var/lib/{{ er_name }}"
+# Service state. Everything lives under the account home: Podman keeps images
+# and metadata in `storage/`, and the container bind-mounts `appdata`.
+er_state_dir: "/home/{{ er_user }}"
 er_graphroot: "{{ er_state_dir }}/storage"
+er_data_dir: "{{ er_state_dir }}/appdata"
 er_config_dir: "/etc/{{ er_name }}"
 er_podman_environment:
   HOME: "{{ er_state_dir }}"
@@ -44,11 +46,10 @@ er_podman_repo_suite: >-
   {{ er_podman_repo_track }}-{{ er_podman_repo_suites.get(
      ansible_facts.get('distribution_release', ''), '') }}
 
-# The suite ships its own podman, crun, conmon, netavark, aardvark-dns, pasta,
-# and fuse-overlayfs, so the distribution copies are never installed.
+# The suite ships its own podman, crun, conmon, netavark, aardvark-dns, and
+# pasta; `nftables` serves the firewall; `uidmap` supplies newuidmap/newgidmap.
 er_podman_packages:
   - nftables
-  - podman-fuse-overlayfs
   - podman-suite
   - uidmap
 
@@ -58,9 +59,6 @@ er_image: ghcr.io/zenoprax/echoradio:2.2.0
 er_arch: >-
   {{ 'arm64' if (ansible_facts['architecture'] | default('x86_64')) in ['aarch64', 'arm64']
      else 'amd64' }}
-
-# Named Podman volume that holds settings, streams, and recordings.
-er_volume_name: "{{ er_name }}-data"
 
 # 8080: Web UI, player, HLS, and /listen/<stream> URLs
 # 8000: Icecast's own port (optional)

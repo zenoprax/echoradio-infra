@@ -1,4 +1,14 @@
 ---
+- name: Reload the user systemd manager
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - "--machine={{ er_user }}@"
+      - daemon-reload
+  changed_when: true
+  become: true
+
 - name: Refresh the apt cache
   ansible.builtin.apt:
     update_cache: true
