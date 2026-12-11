@@ -1,5 +1,7 @@
 ---
-# Connection settings for every managed host.
+# Variables shared by every managed host.
+
+# Connection settings.
 #
 # The management account is defined once and drives both the role and the
 # connection. The initial connection, before that account exists, uses
@@ -13,8 +15,118 @@ ansible_ssh_private_key_file: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519_ansib
 common_ansible_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBNV54/NKjSTVlxOtaSiQHrdYtwHhEasViWDIXax0zNA ansible"
 
 common_unattended_automatic_reboot: true
-common_unattended_reboot_windows:
-  castor: "19:00"
-  pollux: "20:00"
-  atlas: "21:00"
+# Fleet default. A host that needs a different slot sets
+# `common_unattended_reboot_time` in `host_vars/<host>.yml`.
+common_unattended_reboot_time: "20:00"
+
+# Station and timezone catalogue.
+#
+# Every station and timezone this repository knows about, defined once. A host
+# selects explicit pairs in `host_vars/<host>.yml` with `er_streams`, so it
+# never receives a timezone it did not ask for and never copies a definition.
+#
+# A station owns the source properties: `name`, `url`, `source_timezone`,
+# `recording_mode`, and `bitrate` are required; `description`, `artwork_url`,
+# `guide_service`, `backup_track`, and `enabled` are optional. A stream owns
+# the presentation: `station`, `timezone`, `record`, and optional `mp3_relay`,
+# `enabled`, `name`, and `slug`.
+#
+# A stream's stub is the station key followed by the timezone key with no
+# separator (`radio1yvr`), because the app reads Icecast statistics by stub.
+# The `record: true` stream owns the station's shared recording; the others
+# point at it. A timezone needs a `city` and an IANA `zone`.
+#
+# `bitrate` is used when `recording_mode` is `aac`; `copy` keeps the source.
+# The URLs are split with quoted-scalar continuations to stay inside the
+# line-length limit; the backslash joins the pieces with no space.
+er_timezone_catalogue:
+  yvr:
+    city: Vancouver
+    zone: America/Vancouver
+  yeg:
+    city: Edmonton
+    zone: America/Edmonton
+  yyz:
+    city: Toronto
+    zone: America/Toronto
+  yhz:
+    city: Halifax
+    zone: America/Halifax
+  yyt:
+    city: St. John's
+    zone: America/St_Johns
+
+er_station_catalogue:
+  radio1:
+    name: BBC Radio 1
+    url: "http://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/\
+      bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio%3d96000.norewind.m3u8"
+    description: New music and entertainment
+    source_timezone: Europe/London
+    artwork_url: https://uk.radio.net/300/bbcradio1.png
+    guide_service: bbc_radio_one
+    recording_mode: copy
+    bitrate: 128k
+    backup_track: silence
+    enabled: true
+  radio2:
+    name: BBC Radio 2
+    url: "http://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/\
+      bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d96000.norewind.m3u8"
+    description: Great music and conversation
+    source_timezone: Europe/London
+    artwork_url: https://uk.radio.net/300/bbcradio2.png
+    guide_service: bbc_radio_two
+    recording_mode: copy
+    bitrate: 128k
+    backup_track: silence
+    enabled: true
+  radio3:
+    name: BBC Radio 3
+    url: "http://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/\
+      bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio%3d96000.norewind.m3u8"
+    description: Classical, jazz, and world music
+    source_timezone: Europe/London
+    artwork_url: https://uk.radio.net/300/bbcradio3.png
+    guide_service: bbc_radio_three
+    recording_mode: aac
+    bitrate: 128k
+    backup_track: silence
+    enabled: true
+  radio4:
+    name: BBC Radio 4
+    url: "http://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/\
+      bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d96000.norewind.m3u8"
+    description: News, drama, and ideas
+    source_timezone: Europe/London
+    artwork_url: https://uk.radio.net/300/bbcradio4.png
+    guide_service: bbc_radio_fourfm
+    recording_mode: copy
+    bitrate: 128k
+    backup_track: silence
+    enabled: true
+  radio5live:
+    name: BBC Radio 5 Live
+    url: "http://as-hls-ww-live.akamaized.net/pool_89021708/live/ww/\
+      bbc_radio_five_live/bbc_radio_five_live.isml/bbc_radio_five_live-audio%3d96000.norewind.m3u8"
+    description: Live news and sport
+    source_timezone: Europe/London
+    artwork_url: https://uk.radio.net/300/bbcradio5live.png
+    guide_service: bbc_radio_five_live
+    recording_mode: copy
+    bitrate: 128k
+    backup_track: silence
+    enabled: true
+  6music:
+    name: BBC 6Music
+    url: "http://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/\
+      bbc_6music/bbc_6music.isml/bbc_6music-audio%3d96000.norewind.m3u8"
+    description: Alternative music
+    source_timezone: Europe/London
+    artwork_url: https://uk.radio.net/300/bbcradio6music.png
+    guide_service: bbc_6music
+    recording_mode: copy
+    bitrate: 128k
+    backup_track: silence
+    enabled: true
 ...

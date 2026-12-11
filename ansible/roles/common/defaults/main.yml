@@ -53,11 +53,10 @@ common_ansible_public_key: ""
 common_unattended_upgrade_all: false
 common_unattended_automatic_reboot: false
 
-# Reboot window per host, in 24-hour HH:MM in the host timezone (UTC here).
-# The inventory assigns one slot per host so hosts that serve the same
-# service reboot one at a time; unlisted hosts fall back to 03:00.
-common_unattended_reboot_windows: {}
-common_unattended_reboot_time: "{{ common_unattended_reboot_windows.get(inventory_hostname, '03:00') }}"
+# Reboot window in 24-hour HH:MM in the host timezone (UTC here).
+# The group sets the fleet default; a host overrides it in host_vars so hosts
+# that serve the same service reboot one at a time.
+common_unattended_reboot_time: "03:00"
 
 # SSH hardening.
 common_ssh_password_authentication: false

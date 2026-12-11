@@ -1,0 +1,9 @@
+{#
+  One stream's metadata. The role builds `metadata` from the station catalogue
+  and the selection, so the station owns the source fields and the stream owns
+  the presentation ones. When `existing` is set, its keys are preserved under
+  the declared values, which is what keeps `created_at` and `timeline_origin`
+  (and therefore the recordings) across a reconcile. `sort_order` follows the
+  order of `er_streams`.
+#}
+{{ ((existing | default({})) | combine(metadata)) | to_nice_json(indent=2, sort_keys=false) }}

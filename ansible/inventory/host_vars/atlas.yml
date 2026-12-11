@@ -1,0 +1,36 @@
+---
+common_unattended_reboot_time: "10:00"
+
+er_reconcile: true
+
+er_streams:
+  - {station: radio1, timezone: yvr, record: true}
+  - {station: radio1, timezone: yeg}
+  - {station: radio1, timezone: yyz}
+  - {station: radio1, timezone: yhz}
+  - {station: radio1, timezone: yyt}
+  - {station: radio2, timezone: yvr, record: true}
+  - {station: radio2, timezone: yeg}
+  - {station: radio2, timezone: yyz}
+  - {station: radio2, timezone: yhz}
+  - {station: radio2, timezone: yyt}
+  - {station: radio3, timezone: yvr, record: true}
+  - {station: radio3, timezone: yeg}
+  - {station: radio3, timezone: yyz}
+  - {station: radio3, timezone: yhz}
+  - {station: radio3, timezone: yyt}
+  - {station: radio4, timezone: yvr, record: true}
+  - {station: radio4, timezone: yeg}
+  - {station: radio4, timezone: yyz}
+  - {station: radio4, timezone: yhz}
+  - {station: radio4, timezone: yyt}
+  - {station: radio5live, timezone: yvr, record: true}
+  - {station: radio5live, timezone: yeg}
+  - {station: radio5live, timezone: yyz}
+  - {station: radio5live, timezone: yhz}
+  - {station: radio5live, timezone: yyt}
+  - {station: 6music, timezone: yvr, record: true}
+  - {station: 6music, timezone: yeg}
+  - {station: 6music, timezone: yyz}
+  - {station: 6music, timezone: yhz}
+  - {station: 6music, timezone: yyt}

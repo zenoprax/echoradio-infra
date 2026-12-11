@@ -1,0 +1,9 @@
+{#
+  A stream's programme guide. The provider and service come from the station
+  catalogue; `manual` entries added in the web UI are kept across a reconcile.
+#}
+{{ ((existing | default({})) | combine({
+     'provider': provider,
+     'service': service,
+     'manual': manual | default([])
+   })) | to_nice_json(indent=2, sort_keys=false) }}

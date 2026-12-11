@@ -89,5 +89,7 @@
   retries: 60
   delay: 5
   changed_when: false
-  when: (er_restart.changed | default(false)) or (er_start.changed | default(false))
+  when:
+    - not ansible_check_mode
+    - (er_restart.changed | default(false)) or (er_start.changed | default(false))
 ...

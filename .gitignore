@@ -17,4 +17,4 @@ terraform/backend.hcl
 network.tf
 
 # Terraform-generated IP addresses for Ansible
-ansible/inventory/host_vars/
+ansible/inventory/ips.ini

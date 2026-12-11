@@ -18,6 +18,9 @@
   environment: "{{ er_podman_environment }}"
   changed_when: false
 
+# A pull is a real change, so it is skipped in check mode. The inspections
+# below must still run, otherwise a --check run has no image ID or arch to
+# compare and reports a false failure.
 - name: Read the pulled image architecture
   ansible.builtin.command:
     argv:
@@ -31,14 +34,23 @@
   environment: "{{ er_podman_environment }}"
   register: er_image_arch
   changed_when: false
+  check_mode: false
+  failed_when: false
 
-- name: Require the image to match the host architecture
+- name: Require the image to be present and match the host architecture
   ansible.builtin.assert:
     that:
+      - er_image_arch.stdout | trim | length > 0
       - er_image_arch.stdout | trim == er_arch
     fail_msg: >-
+      {% if not (er_image_arch.stdout | trim) %}
+      {{ er_image }} is not present locally, so a --check run cannot verify it.
+      Run the play without --check, or pull the image first.
+      {% else %}
       {{ er_image }} is {{ er_image_arch.stdout | trim }}, but this host is
-      {{ er_arch }}. The service was not touched.
+      {{ er_arch }}.
+      {% endif %}
+      The service was not touched.
     success_msg: "{{ er_image }} runs on {{ er_arch }}."
     quiet: true
 
@@ -55,6 +67,8 @@
   environment: "{{ er_podman_environment }}"
   register: er_image_id
   changed_when: false
+  check_mode: false
+  failed_when: false
 
 - name: Read the running container image
   ansible.builtin.command:
@@ -69,6 +83,7 @@
   register: er_container_image
   failed_when: false
   changed_when: false
+  check_mode: false
 
 # An empty stdout means there is no container yet, so the first start counts
 # as a change.

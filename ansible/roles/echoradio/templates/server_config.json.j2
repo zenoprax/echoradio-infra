@@ -1,0 +1,6 @@
+{#
+  The deployment-owned server settings. The app merges this file over its own
+  defaults, so unmanaged keys (including ones added by the web UI) survive a
+  reconcile. Icecast re-renders `icecast.xml` from these values on start.
+#}
+{{ ((existing | default({})) | combine(server_config)) | to_nice_json(indent=2, sort_keys=false) }}

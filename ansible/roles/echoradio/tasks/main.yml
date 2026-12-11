@@ -13,11 +13,17 @@
 - name: Create the service account
   ansible.builtin.import_tasks: account.yml
 
-- name: Configure rootless storage and the environment
+- name: Configure the data directory and the environment
   ansible.builtin.import_tasks: config.yml
 
+# The catalogue is seeded or reconciled before the first start, so the
+# container finds it on boot. Pull the image first so a reconcile stops the
+# service for the shortest possible time.
 - name: Fetch the container image
   ansible.builtin.import_tasks: image.yml
+
+- name: Seed or reconcile the station catalogue
+  ansible.builtin.import_tasks: stations.yml
 
 - name: Configure the host firewall
   ansible.builtin.import_tasks: firewall.yml

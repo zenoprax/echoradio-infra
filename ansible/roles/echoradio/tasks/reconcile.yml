@@ -1,0 +1,279 @@
+---
+# Reconcile the data directory with the declared selection.
+#
+# The app regenerates `icecast.xml`, `liquidsoap/streams.liq`, the supervisor
+# program, and the shared-recording links from metadata and `server_config.json`
+# on every start (`bootstrap.py`). So the role only has to stop the service,
+# bring the files in line, and start it again.
+#
+# Drift is computed before anything is stopped or written, so an unchanged host
+# is left untouched and the play stays idempotent.
+- name: List the stream directories on disk
+  ansible.builtin.find:
+    paths: "{{ er_data_dir }}/streams"
+    file_type: directory
+    recurse: false
+  register: er_streams_dir
+  failed_when: false
+  changed_when: false
+  become: true
+
+- name: Work out which streams the selection no longer includes
+  ansible.builtin.set_fact:
+    er_existing_stubs: >-
+      {{ er_streams_dir.files | default([]) | map(attribute='path') | map('basename')
+         | select('match', '^[a-z0-9]{1,40}$') | list }}
+    er_prune_stubs: >-
+      {{ er_streams_dir.files | default([]) | map(attribute='path') | map('basename')
+         | select('match', '^[a-z0-9]{1,40}$')
+         | difference(er_selected_streams | map(attribute='stub') | list) | list }}
+
+- name: Read the metadata of each selected stream
+  ansible.builtin.slurp:
+    src: "{{ er_data_dir }}/streams/{{ item.stub }}/metadata.json"
+  loop: "{{ er_selected_streams }}"
+  loop_control:
+    label: "{{ item.stub }}"
+  register: er_metadata_reads
+  failed_when: false
+  become: true
+
+- name: Index the metadata that exists
+  ansible.builtin.set_fact:
+    er_existing_metadata: >-
+      {{ dict(er_metadata_reads.results | selectattr('content', 'defined')
+              | map(attribute='item') | map(attribute='stub') | list
+              | zip(er_metadata_reads.results | selectattr('content', 'defined')
+                    | map(attribute='content') | map('b64decode') | map('from_json') | list)) }}
+
+- name: Read the programme guide of each selected stream
+  ansible.builtin.slurp:
+    src: "{{ er_data_dir }}/streams/{{ item.stub }}/schedule.json"
+  loop: "{{ er_selected_streams }}"
+  loop_control:
+    label: "{{ item.stub }}"
+  register: er_schedule_reads
+  failed_when: false
+  become: true
+
+- name: Index the schedules that exist
+  ansible.builtin.set_fact:
+    er_existing_schedules: >-
+      {{ dict(er_schedule_reads.results | selectattr('content', 'defined')
+              | map(attribute='item') | map(attribute='stub') | list
+              | zip(er_schedule_reads.results | selectattr('content', 'defined')
+                    | map(attribute='content') | map('b64decode') | map('from_json') | list)) }}
+
+- name: Read the server configuration
+  ansible.builtin.slurp:
+    src: "{{ er_data_dir }}/server_config.json"
+  register: er_server_config_read
+  failed_when: false
+  become: true
+
+- name: Index the server configuration that exists
+  ansible.builtin.set_fact:
+    er_existing_server_config: >-
+      {{ (er_server_config_read.content | b64decode | from_json)
+         if er_server_config_read.content is defined else {} }}
+
+- name: Find the streams whose declared fields differ
+  ansible.builtin.set_fact:
+    er_stream_drift: >-
+      {{ er_stream_drift | default([]) + ([item.stub]
+           if (item.stub not in er_existing_metadata
+               or ((er_existing_metadata[item.stub] | combine(er_desired_metadata[item.stub]))
+                   != er_existing_metadata[item.stub]))
+           else []) }}
+  loop: "{{ er_selected_streams }}"
+  loop_control:
+    label: "{{ item.stub }}"
+
+# A different recording source means the timeline base points at other files.
+# The app does the same when the recording is changed in the web UI.
+- name: Find the streams whose recording source moved
+  ansible.builtin.set_fact:
+    er_timeline_reset: >-
+      {{ er_timeline_reset | default([]) + ([item.stub]
+           if (item.stub in er_existing_metadata
+               and ((er_existing_metadata[item.stub].get('record_from') or '')
+                    != er_desired_metadata[item.stub].record_from))
+           else []) }}
+  loop: "{{ er_selected_streams }}"
+  loop_control:
+    label: "{{ item.stub }}"
+
+# Fallback segments are encoded at the stream's bitrate, so a format change
+# invalidates them. The app rebuilds them in the background after the restart.
+- name: Find the streams whose format changed
+  ansible.builtin.set_fact:
+    er_format_reset: >-
+      {{ er_format_reset | default([]) + ([item.stub]
+           if (item.stub in er_existing_metadata
+               and ((er_existing_metadata[item.stub].get('bitrate') or '')
+                    != er_desired_metadata[item.stub].bitrate
+                    or (er_existing_metadata[item.stub].get('recording_mode') or '')
+                       != er_desired_metadata[item.stub].recording_mode))
+           else []) }}
+  loop: "{{ er_selected_streams }}"
+  loop_control:
+    label: "{{ item.stub }}"
+
+- name: Find the guides that differ
+  ansible.builtin.set_fact:
+    er_schedule_drift: >-
+      {{ er_schedule_drift | default([]) + ([item.stub]
+           if (
+             (
+               er_station_catalogue[item.station_key].guide_service is defined
+               and (
+                 item.stub not in er_existing_schedules
+                 or (er_existing_schedules[item.stub].get('provider') or '') != 'bbc'
+                 or (er_existing_schedules[item.stub].get('service') or '')
+                    != er_station_catalogue[item.station_key].guide_service
+               )
+             )
+             or (
+               er_station_catalogue[item.station_key].guide_service is not defined
+               and item.stub in er_existing_schedules
+             )
+           )
+           else []) }}
+  loop: "{{ er_selected_streams }}"
+  loop_control:
+    label: "{{ item.stub }}"
+
+- name: Decide whether the host needs a reconcile
+  ansible.builtin.set_fact:
+    er_config_changed: >-
+      {{ (er_stream_drift | default([]) | length > 0)
+         or (er_prune_stubs | length > 0)
+         or (er_schedule_drift | default([]) | length > 0)
+         or ((er_existing_server_config | combine(er_desired_server_config))
+             != er_existing_server_config) }}
+
+- name: Reconcile the data directory
+  when: er_config_changed | bool
+  block:
+    - name: Check whether EchoRadio is running
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - "--machine={{ er_user }}@"
+          - is-active
+          - "{{ er_name }}.service"
+      register: er_reconcile_active
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      become: true
+
+    # Liquidsoap writes into the stream directories, so it stops before any
+    # file is removed or rewritten. The restart at the end of the role starts
+    # it again.
+    - name: Stop EchoRadio before touching the data directory
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - "--machine={{ er_user }}@"
+          - stop
+          - "{{ er_name }}.service"
+      when: er_reconcile_active.rc == 0
+      changed_when: true
+      become: true
+
+    # The role writes as root and sets the service account as the owner; the
+    # container entrypoint chowns the tree back to the container's `streamer`
+    # on the next start. New streams also need their directory created.
+    - name: Create each selected stream directory
+      ansible.builtin.file:
+        path: "{{ er_data_dir }}/streams/{{ item.stub }}"
+        state: directory
+        owner: "{{ er_user }}"
+        group: "{{ er_group }}"
+        mode: "0750"
+      loop: "{{ er_selected_streams }}"
+      loop_control:
+        label: "{{ item.stub }}"
+      become: true
+
+    - name: Delete the streams the selection no longer includes
+      ansible.builtin.file:
+        path: "{{ er_data_dir }}/streams/{{ item }}"
+        state: absent
+      loop: "{{ er_prune_stubs }}"
+      become: true
+
+    - name: Write each stream's metadata, preserving the recording timeline
+      ansible.builtin.template:
+        src: stream_metadata.json.j2
+        dest: "{{ er_data_dir }}/streams/{{ item.stub }}/metadata.json"
+        owner: "{{ er_user }}"
+        group: "{{ er_group }}"
+        mode: "0640"
+      vars:
+        metadata: "{{ er_desired_metadata[item.stub] }}"
+        existing: "{{ er_existing_metadata[item.stub] | default({}) }}"
+      loop: "{{ er_selected_streams }}"
+      loop_control:
+        label: "{{ item.stub }}"
+      become: true
+
+    - name: Reset the timeline of a stream whose recording moved
+      ansible.builtin.file:
+        path: "{{ er_data_dir }}/streams/{{ item }}/hls_index.json"
+        state: absent
+      loop: "{{ er_timeline_reset | default([]) }}"
+      become: true
+
+    - name: Drop the fallback sets of a stream whose format changed
+      ansible.builtin.file:
+        path: "{{ er_data_dir }}/streams/{{ item }}/fallback"
+        state: absent
+      loop: "{{ er_format_reset | default([]) }}"
+      become: true
+
+    - name: Write each stream's programme guide, preserving manual entries
+      ansible.builtin.template:
+        src: stream_schedule.json.j2
+        dest: "{{ er_data_dir }}/streams/{{ item.stub }}/schedule.json"
+        owner: "{{ er_user }}"
+        group: "{{ er_group }}"
+        mode: "0640"
+      vars:
+        provider: bbc
+        service: "{{ er_station_catalogue[item.station_key].guide_service }}"
+        manual: >-
+          {{ (er_existing_schedules[item.stub].get('manual') or [])
+             if item.stub in er_existing_schedules else [] }}
+      loop: "{{ er_selected_streams }}"
+      loop_control:
+        label: "{{ item.stub }}"
+      when: er_station_catalogue[item.station_key].guide_service is defined
+      become: true
+
+    - name: Remove a guide from a station that no longer uses one
+      ansible.builtin.file:
+        path: "{{ er_data_dir }}/streams/{{ item.stub }}/schedule.json"
+        state: absent
+      loop: "{{ er_selected_streams }}"
+      loop_control:
+        label: "{{ item.stub }}"
+      when: er_station_catalogue[item.station_key].guide_service is not defined
+      become: true
+
+    - name: Write the server configuration, preserving unmanaged settings
+      ansible.builtin.template:
+        src: server_config.json.j2
+        dest: "{{ er_data_dir }}/server_config.json"
+        owner: "{{ er_user }}"
+        group: "{{ er_group }}"
+        mode: "0640"
+      vars:
+        server_config: "{{ er_desired_server_config }}"
+        existing: "{{ er_existing_server_config }}"
+      become: true
+      no_log: true
+...
