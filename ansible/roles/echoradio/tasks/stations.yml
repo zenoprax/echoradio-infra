@@ -2,9 +2,15 @@
 # The station catalogue and the per-host selection are turned into one concrete
 # list of streams here. Seeding and reconciliation share it, so a change to the
 # template model only has to happen once.
-- name: Assume the declared configuration matches the host
+# Start from an empty selection so applying the role twice in one playbook run
+# (a fresh seed followed by a reconcile) does not append the pairs again.
+- name: Start from an empty selection
   ansible.builtin.set_fact:
     er_config_changed: false
+    er_selected_streams: []
+    er_recording_stubs: {}
+    er_desired_metadata: {}
+    er_desired_server_config: {}
 
 - name: Normalize each selected stream
   ansible.builtin.set_fact:

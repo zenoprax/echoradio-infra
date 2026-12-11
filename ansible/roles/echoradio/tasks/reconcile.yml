@@ -7,7 +7,15 @@
 # bring the files in line, and start it again.
 #
 # Drift is computed before anything is stopped or written, so an unchanged host
-# is left untouched and the play stays idempotent.
+# is left untouched and the play stays idempotent. The accumulators start empty
+# so a second application in the same playbook run reports only fresh drift.
+- name: Start from an empty drift report
+  ansible.builtin.set_fact:
+    er_stream_drift: []
+    er_timeline_reset: []
+    er_format_reset: []
+    er_schedule_drift: []
+
 - name: List the stream directories on disk
   ansible.builtin.find:
     paths: "{{ er_data_dir }}/streams"
