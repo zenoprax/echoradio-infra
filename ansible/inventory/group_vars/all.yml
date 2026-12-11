@@ -89,7 +89,7 @@ er_station_catalogue:
     source_timezone: Europe/London
     artwork_url: https://uk.radio.net/300/bbcradio3.png
     guide_service: bbc_radio_three
-    recording_mode: aac
+    recording_mode: copy
     bitrate: 128k
     backup_track: silence
     enabled: true
