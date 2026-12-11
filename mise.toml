@@ -96,6 +96,21 @@ trap 'rm -f "$tmp"' EXIT
 mv "$tmp" "$out"
 '''
 
+[tasks.all]
+usage = '''
+flag "--limit <limit>" default="all" help="Ansible inventory host pattern"
+'''
+run = [
+  { task = "ansible:bootstrap", args = ["--limit", "{{ usage.limit }}"] },
+  { task = "ansible:site", args = ["--limit", "{{ usage.limit }}"] },
+  { task = "ansible:echoradio", args = ["--limit", "{{ usage.limit }}"] },
+]
+
+[tasks."ansible:bootstrap"]
+description = "Establish Ansible user"
+dir = "{{env.ANSIBLE_DIR}}"
+run = "ansible-playbook playbooks/bootstrap.yml"
+
 [tasks."ansible:requirements"]
 description = "Install the Ansible collections"
 dir = "{{env.ANSIBLE_DIR}}"
