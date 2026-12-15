@@ -15,12 +15,13 @@ data "oci_core_image" "instances" {
 }
 
 output "instances" {
-  description = "Image name and public IP per instance, for inventory generation."
+  description = "Image name and IP addresses per instance, for inventory generation."
 
   value = {
     for name, instance in local.instances : name => {
       image_name = data.oci_core_image.instances[name].display_name
       public_ip  = instance.public_ip
+      private_ip = instance.private_ip
     }
   }
 }
