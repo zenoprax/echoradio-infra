@@ -1,6 +1,0 @@
-# Managed by Ansible.
-# Keep the rootless store in the account home. With only the graphroot set,
-# volumes resolve to <graphroot>/volumes and the image store stays inside it;
-# the runroot keeps Podman's rootless default under XDG_RUNTIME_DIR.
-[storage]
-graphroot = "{{ er_graphroot }}"

@@ -1,9 +1,9 @@
 ---
 common_unattended_reboot_time: "08:00"
 
-er_reconcile: true
+echoradio_reconcile: true
 
-er_streams:
+echoradio_streams:
   # - {station: radio1, mp3_relay: false, timezone: yvr, record: true}
   # - {station: radio1, mp3_relay: false, timezone: yeg}
   # - {station: radio1, mp3_relay: false, timezone: yyz}

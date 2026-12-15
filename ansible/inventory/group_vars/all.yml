@@ -22,7 +22,7 @@ common_unattended_reboot_time: "20:00"
 # Station and timezone catalogue.
 #
 # Every station and timezone this repository knows about, defined once. A host
-# selects explicit pairs in `host_vars/<host>.yml` with `er_streams`, so it
+# selects explicit pairs in `host_vars/<host>.yml` with `echoradio_streams`, so it
 # never receives a timezone it did not ask for and never copies a definition.
 #
 # A station owns the source properties: `name`, `url`, `source_timezone`,
@@ -39,7 +39,7 @@ common_unattended_reboot_time: "20:00"
 # `bitrate` is used when `recording_mode` is `aac`; `copy` keeps the source.
 # The URLs are split with quoted-scalar continuations to stay inside the
 # line-length limit; the backslash joins the pieces with no space.
-er_timezone_catalogue:
+echoradio_timezone_catalogue:
   yvr:
     city: Vancouver
     zone: America/Vancouver
@@ -56,7 +56,7 @@ er_timezone_catalogue:
     city: St. John's
     zone: America/St_Johns
 
-er_station_catalogue:
+echoradio_station_catalogue:
   radio1:
     name: BBC Radio 1
     url: "http://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/\

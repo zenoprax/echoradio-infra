@@ -20,10 +20,4 @@ exclude_paths:
 
 # Report warnings without failing the run; only errors fail.
 strict: false
-
-# I am deliberately using `er_` instead of `echoradio_`.
-# The short prefix keeps the interface readable. Keep the variable pattern
-# check, but do not require the full role name as a prefix.
-skip_list:
-  - var-naming[no-role-prefix]
 ...
