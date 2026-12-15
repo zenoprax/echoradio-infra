@@ -2,7 +2,7 @@
 contrib = contrib-title-conventional-commits
 
 [contrib-title-conventional-commits]
-types=lifecycle,configure,refactor,maint
+types = add,change,remove,fix,refactor,test,docs,chore,revert
 
 [title-max-length]
 line-length = 72
